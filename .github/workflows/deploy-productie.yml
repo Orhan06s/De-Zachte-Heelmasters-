@@ -31,6 +31,11 @@ jobs:
           npm ci
           npm run test --if-present
           npm run build
+          
+      - name: LocalDB installeren voor de tests
+        uses: potatoqualitee/mssqlsuite@v1.8
+        with:
+          install: localdb
 
       - name: .NET tests
         run: dotnet test ${{ env.SOLUTION }} --configuration Release
