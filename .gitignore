@@ -6,3 +6,15 @@ obj/
 .vs/
 *.user
 .vscode/
+
+.DS_Store
+.idea/
+bin/
+obj/
+*.user
+
+# Deploy
+*.publishSettings
+*.pubxml.user
+*.zip
+wwwroot/
