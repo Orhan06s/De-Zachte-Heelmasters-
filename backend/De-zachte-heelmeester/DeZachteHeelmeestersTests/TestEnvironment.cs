@@ -39,7 +39,8 @@ public class TestEnvironment
 
         await db.Database.EnsureDeletedAsync();
 
-        // The same seeder as the API: migrations and roles
+        // Create the tables, then the roles (the seeder no longer runs migrations)
+        await db.Database.MigrateAsync();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
         await DbSeeder.SeedAsync(db, roleManager);
     }
