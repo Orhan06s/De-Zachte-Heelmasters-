@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using De_zachte_heelmeester.Models;
 
 namespace DeZachteHeelmeestersTests.Appointments;
@@ -7,6 +8,7 @@ namespace DeZachteHeelmeestersTests.Appointments;
 /// AFS-01 Patient makes an appointment at an available time.
 /// Integration tests for test cases TC-AFS-01 to TC-AFS-04 from the test plan
 /// (TC-AFS-01 = AC2, TC-AFS-02 = AC4, TC-AFS-03 = AC1, TC-AFS-04 = AC3).
+/// TC-AFS-08 checks the Definition of Done: only the role Patient has access.
 /// Z0001 "Consult hart" is Cardiologie and takes 3 quarters of an hour.
 /// </summary>
 [TestClass]
@@ -129,5 +131,29 @@ public class MakeAppointmentIntegrationTest
         // Assert
         Assert.AreEqual(HttpStatusCode.Created, booking.StatusCode, "There is no limit to how far ahead an appointment can be made.");
         Assert.AreEqual(1, await AppointmentTestHelpers.CountAppointmentsAsync(specialistId, date));
+    }
+
+    [TestMethod]
+    [TestProperty("AFS-01", "DoD")]
+    [DataRow("Huisarts")]
+    [DataRow("Specialist")]
+    [DataRow("Medewerker")]
+    [DataRow("Beheerder")]
+    public async Task TC_AFS_08_OtherRole_HasNoAccessToMakingAppointments(string role)
+    {
+        // Arrange: a logged-in user who is not a patient
+        using var client = await AppointmentTestHelpers.LoggedInClientAsync(role);
+        var monday = AppointmentTestHelpers.MondayInFourWeeks();
+
+        // Act
+        var referrals = await client.GetAsync("/api/appointments/referrals");
+        var slots = await client.GetAsync($"/api/appointments/available?referralId=1&from={monday:yyyy-MM-dd}");
+        var booking = await client.PostAsJsonAsync("/api/appointments",
+            new { referralId = 1, specialistId = 1, date = monday.ToString("yyyy-MM-dd"), startTime = "09:00" });
+
+        // Assert: only a patient may see referrals, free moments and book (403 Forbidden)
+        Assert.AreEqual(HttpStatusCode.Forbidden, referrals.StatusCode, "No referrals for another role.");
+        Assert.AreEqual(HttpStatusCode.Forbidden, slots.StatusCode, "No free moments for another role.");
+        Assert.AreEqual(HttpStatusCode.Forbidden, booking.StatusCode, "Another role cannot book.");
     }
 }

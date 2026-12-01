@@ -95,6 +95,20 @@ public static class AppointmentTestHelpers
     }
 
     /// <summary>
+    /// Returns a client that is logged in as a new user with the given role, for example Huisarts.
+    /// </summary>
+    public static async Task<HttpClient> LoggedInClientAsync(string role)
+    {
+        var email = await TestEnvironment.CreateUserAsync(role, Password);
+
+        var client = TestEnvironment.CreateClient();
+        var login = await client.PostAsJsonAsync(LoginUrl, new { email, password = Password });
+        Assert.AreEqual(HttpStatusCode.OK, login.StatusCode, "Logging in should succeed first.");
+
+        return client;
+    }
+
+    /// <summary>
     /// Creates a referral for the patient with the given care code and returns the ReferralId.
     /// Written straight to the test database, because the screen for the general practitioner comes with VWZ-01.
     /// </summary>
