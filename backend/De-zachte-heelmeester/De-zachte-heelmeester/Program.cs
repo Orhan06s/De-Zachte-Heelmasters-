@@ -66,6 +66,9 @@ namespace De_zachte_heelmeester
             builder.Services.AddScoped<IPatientRepository, PatientRepository>();
             builder.Services.AddScoped<IUserRepository, UserRepository>();
             builder.Services.AddScoped<IRegistrationService, RegistrationService>();
+            builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+            builder.Services.AddScoped<ITimeSlotRepository, TimeSlotRepository>();
+            builder.Services.AddScoped<IAppointmentService, AppointmentService>();
             
             builder.Services.AddCors(options =>
             {
@@ -79,7 +82,7 @@ namespace De_zachte_heelmeester
             
             var app = builder.Build();
 
-            // Seed database
+             // Database: migrations only locally (online the pipeline does this), roles always
             using (var scope = app.Services.CreateScope())
             {
                 var context = scope.ServiceProvider
@@ -87,9 +90,13 @@ namespace De_zachte_heelmeester
                 var roleManager = scope.ServiceProvider
                     .GetRequiredService<RoleManager<IdentityRole>>();
 
+                if (app.Environment.IsDevelopment())
+                {
+                    await context.Database.MigrateAsync();
+                }
+
                 await DbSeeder.SeedAsync(context, roleManager);
             }
-
             // Configure HTTP request pipeline
             if (app.Environment.IsDevelopment())
             {
@@ -97,11 +104,23 @@ namespace De_zachte_heelmeester
             }
 
             app.UseHttpsRedirection();
+            // Serve the Vue frontend from wwwroot
+            app.UseDefaultFiles();
+            app.UseStaticFiles();
+
             app.UseCors("VueFrontend");
             app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapControllers();
+            // Health check for the deploy pipeline
+            app.MapGet("/api/health", async (ApplicationDbContext db) =>
+                await db.Database.CanConnectAsync()
+                    ? Results.Ok(new { status = "ok" })
+                    : Results.Problem("database onbereikbaar"));
+
+            // Vue routes (like /login) go to index.html
+            app.MapFallbackToFile("index.html");
 
             app.Run();
         }
