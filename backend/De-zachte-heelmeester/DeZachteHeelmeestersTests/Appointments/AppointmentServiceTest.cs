@@ -53,7 +53,7 @@ public class AppointmentServiceTest
 
     [TestMethod]
     [TestProperty("AFS-01", "AC1")]
-    public async Task GetAvailableTimeSlotsAsync_ValidReferral_ReturnsMatchingAvailableSlots()
+    public async Task GetAvailableSlotsForReferralAsync_ValidReferral_ReturnsMatchingAvailableSlots()
     {
         // Arrange: Z0001 "Consult hart" is Cardiologie and takes 3 quarters
         var monday = NextMonday(DateTime.Today.AddDays(7));
@@ -78,7 +78,7 @@ public class AppointmentServiceTest
 
     [TestMethod]
     [TestProperty("AFS-01", "AC1")]
-    public async Task GetAvailableTimeSlotsAsync_SpecialistDoesNotWorkOnFriday_ReturnsNoSlotsOnFriday()
+    public async Task GetAvailableSlotsForReferralAsync_SpecialistDoesNotWorkOnFriday_ReturnsNoSlotsOnFriday()
     {
         // Arrange: the specialist works Monday to Thursday
         var monday = NextMonday(DateTime.Today.AddDays(7));
@@ -101,7 +101,7 @@ public class AppointmentServiceTest
 
     [TestMethod]
     [TestProperty("AFS-01", "AC1")]
-    public async Task GetAvailableTimeSlotsAsync_Today_ReturnsNoSlotsThatHavePassed()
+    public async Task GetAvailableSlotsForReferralAsync_Today_ReturnsNoSlotsThatHavePassed()
     {
         // Arrange: it is Monday 12:50
         var monday = NextMonday(DateTime.Today.AddDays(7));
@@ -120,7 +120,7 @@ public class AppointmentServiceTest
 
     [TestMethod]
     [TestProperty("AFS-01", "AC1")]
-    public async Task GetAvailableTimeSlotsAsync_ServerRunsOnUtc_UsesDutchTime()
+    public async Task GetAvailableSlotsForReferralAsync_ServerRunsOnUtc_UsesDutchTime()
     {
         // Arrange: a Monday in winter, the server clock says 11:50 UTC. In the Netherlands it is 12:50.
         var monday = MondayInJanuary();
@@ -138,7 +138,7 @@ public class AppointmentServiceTest
 
     [TestMethod]
     [TestProperty("AFS-01", "AC2")]
-    public async Task BookAppointmentAsync_MomentEarlierToday_DoesNotSaveAppointment()
+    public async Task BookAsync_MomentEarlierToday_DoesNotSaveAppointment()
     {
         // Arrange: it is Monday 12:50, the patient tries to book 10:00 that day
         var monday = NextMonday(DateTime.Today.AddDays(7));
@@ -156,7 +156,7 @@ public class AppointmentServiceTest
 
     [TestMethod]
     [TestProperty("AFS-01", "AC2")]
-    public async Task BookAppointmentAsync_ValidSlotAndReferral_SavesAppointment()
+    public async Task BookAsync_ValidSlotAndReferral_SavesAppointment()
     {
         // Arrange
         var date = NextMonday(DateTime.Today.AddDays(7));
@@ -182,7 +182,7 @@ public class AppointmentServiceTest
 
     [TestMethod]
     [TestProperty("AFS-01", "AC3")]
-    public async Task BookAppointmentAsync_SixMonthsInAdvance_SavesAppointment()
+    public async Task BookAsync_SixMonthsInAdvance_SavesAppointment()
     {
         // Arrange: a Monday, so the test does not fail when six months from today is a weekend
         var futureDate = NextMonday(DateTime.Today.AddMonths(6));
@@ -201,7 +201,7 @@ public class AppointmentServiceTest
 
     [TestMethod]
     [TestProperty("AFS-01", "AC4")]
-    public async Task GetAvailableTimeSlotsAsync_NoReferral_ReturnsErrorAndNoSlots()
+    public async Task GetAvailableSlotsForReferralAsync_NoReferral_ReturnsErrorAndNoSlots()
     {
         // Arrange
         _mockReferralRepository.Setup(r => r.GetByIdAsync(99)).ReturnsAsync((Referral?)null);
@@ -216,7 +216,7 @@ public class AppointmentServiceTest
 
     [TestMethod]
     [TestProperty("AFS-01", "AC4")]
-    public async Task BookAppointmentAsync_NoReferral_DoesNotSaveAppointment()
+    public async Task BookAsync_NoReferral_DoesNotSaveAppointment()
     {
         // Arrange
         _mockReferralRepository.Setup(r => r.GetByIdAsync(99)).ReturnsAsync((Referral?)null);
@@ -233,7 +233,7 @@ public class AppointmentServiceTest
 
     [TestMethod]
     [TestProperty("AFS-01", "AC4")]
-    public async Task BookAppointmentAsync_ReferralOfOtherPatient_DoesNotSaveAppointment()
+    public async Task BookAsync_ReferralOfOtherPatient_DoesNotSaveAppointment()
     {
         // Arrange: the referral exists, but belongs to another patient
         var referral = CardiologyReferral();
