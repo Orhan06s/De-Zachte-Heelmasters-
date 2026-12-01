@@ -50,6 +50,37 @@ namespace De_zachte_heelmeester.Migrations
                     b.ToTable("Appointments");
                 });
 
+            modelBuilder.Entity("De_zachte_heelmeester.Models.EmailMessage", b =>
+                {
+                    b.Property<int>("EmailMessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EmailMessageId"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("To")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("EmailMessageId");
+
+                    b.ToTable("EmailMessages");
+                });
+
             modelBuilder.Entity("De_zachte_heelmeester.Models.Employee", b =>
                 {
                     b.Property<int>("EmployeeId")
@@ -78,6 +109,39 @@ namespace De_zachte_heelmeester.Migrations
                     b.ToTable("Employees");
                 });
 
+            modelBuilder.Entity("De_zachte_heelmeester.Models.LoginLink", b =>
+                {
+                    b.Property<int>("LoginLinkId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LoginLinkId"));
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("LoginLinkId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("LoginLinks");
+                });
+
             modelBuilder.Entity("De_zachte_heelmeester.Models.Patient", b =>
                 {
                     b.Property<string>("BSN")
@@ -104,7 +168,7 @@ namespace De_zachte_heelmeester.Migrations
 
                     b.ToTable("Patients", t =>
                         {
-                            t.HasCheckConstraint("CK_Patients_BSN", "[BSN] <> '000000000'\nAND CASE\n    WHEN LEN([BSN]) = 9 AND [BSN] NOT LIKE '%[^0-9]%' THEN\n        ( CAST(SUBSTRING([BSN], 1, 1) AS INT) * 9\n        + CAST(SUBSTRING([BSN], 2, 1) AS INT) * 8\n        + CAST(SUBSTRING([BSN], 3, 1) AS INT) * 7\n        + CAST(SUBSTRING([BSN], 4, 1) AS INT) * 6\n        + CAST(SUBSTRING([BSN], 5, 1) AS INT) * 5\n        + CAST(SUBSTRING([BSN], 6, 1) AS INT) * 4\n        + CAST(SUBSTRING([BSN], 7, 1) AS INT) * 3\n        + CAST(SUBSTRING([BSN], 8, 1) AS INT) * 2\n        - CAST(SUBSTRING([BSN], 9, 1) AS INT) ) % 11\n    ELSE 1\nEND = 0");
+                            t.HasCheckConstraint("CK_Patients_BSN", "[BSN] <> '000000000'\r\nAND CASE\r\n    WHEN LEN([BSN]) = 9 AND [BSN] NOT LIKE '%[^0-9]%' THEN\r\n        ( CAST(SUBSTRING([BSN], 1, 1) AS INT) * 9\r\n        + CAST(SUBSTRING([BSN], 2, 1) AS INT) * 8\r\n        + CAST(SUBSTRING([BSN], 3, 1) AS INT) * 7\r\n        + CAST(SUBSTRING([BSN], 4, 1) AS INT) * 6\r\n        + CAST(SUBSTRING([BSN], 5, 1) AS INT) * 5\r\n        + CAST(SUBSTRING([BSN], 6, 1) AS INT) * 4\r\n        + CAST(SUBSTRING([BSN], 7, 1) AS INT) * 3\r\n        + CAST(SUBSTRING([BSN], 8, 1) AS INT) * 2\r\n        - CAST(SUBSTRING([BSN], 9, 1) AS INT) ) % 11\r\n    ELSE 1\r\nEND = 0");
 
                             t.HasCheckConstraint("CK_Patients_Email", "[Email] IS NULL OR [Email] LIKE '%_@_%._%'");
                         });
@@ -404,6 +468,17 @@ namespace De_zachte_heelmeester.Migrations
                         .WithOne()
                         .HasForeignKey("De_zachte_heelmeester.Models.Employee", "UserId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.LoginLink", b =>
+                {
+                    b.HasOne("De_zachte_heelmeester.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("User");
