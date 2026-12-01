@@ -1,4 +1,3 @@
-
 using De_zachte_heelmeester.Data;
 using De_zachte_heelmeester.Models;
 using De_zachte_heelmeester.Repositories;
@@ -45,7 +44,6 @@ namespace De_zachte_heelmeester
                 options.Cookie.HttpOnly = true;
 
                 options.Events.OnRedirectToLogin = context =>
-                // An API returns a status code instead of redirecting to a login page
                 {
                     context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                     return Task.CompletedTask;
@@ -62,41 +60,46 @@ namespace De_zachte_heelmeester
             builder.Services.AddOpenApi();
 
             builder.Services.AddDataProtection();
-                        
+
             builder.Services.AddScoped<IPatientRepository, PatientRepository>();
             builder.Services.AddScoped<IUserRepository, UserRepository>();
             builder.Services.AddScoped<IRegistrationService, RegistrationService>();
             builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             builder.Services.AddScoped<ITimeSlotRepository, TimeSlotRepository>();
             builder.Services.AddScoped<IAppointmentService, AppointmentService>();
-            
+            builder.Services.AddScoped<IAccountManagementService, AccountManagementService>();
+
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("VueFrontend", policy =>
                 {
                     policy.WithOrigins("http://localhost:5173")
                         .AllowAnyHeader()
-                        .AllowAnyMethod();
+                        .AllowAnyMethod()
+                        .AllowCredentials();
                 });
             });
-            
+
             var app = builder.Build();
 
-             // Database: migrations only locally (online the pipeline does this), roles always
+            // Database: migrations only locally (online the pipeline does this), roles always
             using (var scope = app.Services.CreateScope())
             {
                 var context = scope.ServiceProvider
                     .GetRequiredService<ApplicationDbContext>();
                 var roleManager = scope.ServiceProvider
                     .GetRequiredService<RoleManager<IdentityRole>>();
+                var userManager = scope.ServiceProvider
+                    .GetRequiredService<UserManager<User>>();
 
                 if (app.Environment.IsDevelopment())
                 {
                     await context.Database.MigrateAsync();
                 }
 
-                await DbSeeder.SeedAsync(context, roleManager);
+                await DbSeeder.SeedAsync(context, roleManager, userManager);
             }
+
             // Configure HTTP request pipeline
             if (app.Environment.IsDevelopment())
             {

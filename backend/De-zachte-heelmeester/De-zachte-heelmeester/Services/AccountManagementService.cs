@@ -18,7 +18,6 @@ public class AccountManagementService : IAccountManagementService
 
     public async Task<List<string>> CreateEmployeeAccountAsync(CreateAccountRequest request)
     {
-        // Validatie e-mailadres en wachtwoord
         if (string.IsNullOrWhiteSpace(request.Email) || !new EmailAddressAttribute().IsValid(request.Email))
         {
             return new List<string> { "Vul een geldig e-mailadres in." };
@@ -30,21 +29,18 @@ public class AccountManagementService : IAccountManagementService
             return passwordErrors;
         }
 
-        // AC4: E-mailadres bestaat al
         var existingUser = await _userRepository.GetByEmailAsync(request.Email);
         if (existingUser != null)
         {
             return new List<string> { "Er is al een account met dit e-mailadres." };
         }
 
-        // Account aanmaken
         var userId = await _userRepository.CreateAsync(request.Email, request.Password);
         if (userId == null)
         {
             return new List<string> { "Account aanmaken is mislukt." };
         }
 
-        // AC1 & AC2: Rol en eventuele specialismen koppelen
         await _userRepository.AddToRoleAsync(userId, request.Role);
 
         var specializationText = request.Specializations.Count > 0
@@ -71,14 +67,12 @@ public class AccountManagementService : IAccountManagementService
 
         var currentRoles = await _userRepository.GetRolesAsync(userId);
 
-        // AC5: Bestaande patiënt krijgt ook rol Specialist -> patiëntrol blijft behouden!
         if (currentRoles.Contains("Patient") && newRole == "Specialist")
         {
             await _userRepository.AddToRoleAsync(userId, "Specialist");
         }
         else
         {
-            // AC3: Oude rol(len) verwijderen en nieuwe rol instellen
             if (currentRoles.Count > 0)
             {
                 await _userRepository.RemoveFromRolesAsync(userId, currentRoles);
@@ -86,7 +80,6 @@ public class AccountManagementService : IAccountManagementService
             await _userRepository.AddToRoleAsync(userId, newRole);
         }
 
-        // Employee-record bijwerken of aanmaken
         var employee = await _employeeRepository.GetByUserIdAsync(userId);
         var specText = (specializations != null && specializations.Count > 0)
             ? string.Join(", ", specializations)
@@ -108,5 +101,10 @@ public class AccountManagementService : IAccountManagementService
         }
 
         return new List<string>();
+    }
+
+    public Task<List<UserRoleOverview>> GetAllUsersAsync()
+    {
+        return _userRepository.GetAllUsersWithRolesAsync();
     }
 }
