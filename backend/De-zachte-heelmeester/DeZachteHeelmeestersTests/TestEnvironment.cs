@@ -47,7 +47,8 @@ public class TestEnvironment
             throw new InvalidOperationException("The tests are not using the test database. Stopped to protect data.");
         }
 
-        // The same seeder as the API: migrations and roles
+        // Create the tables, then the roles (the seeder no longer runs migrations)
+        await db.Database.MigrateAsync();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
         await DbSeeder.SeedAsync(db, roleManager);
     }
