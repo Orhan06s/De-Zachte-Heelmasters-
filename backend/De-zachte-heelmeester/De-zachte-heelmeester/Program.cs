@@ -74,6 +74,7 @@ namespace De_zachte_heelmeester
             builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             builder.Services.AddScoped<ITimeSlotRepository, TimeSlotRepository>();
             builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+            builder.Services.Configure<LoginOptions>(builder.Configuration.GetSection("Login"));
             
             builder.Services.AddCors(options =>
             {
