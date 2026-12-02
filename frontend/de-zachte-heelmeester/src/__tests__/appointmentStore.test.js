@@ -43,26 +43,28 @@ describe('fetchReferrals', () => {
   })
 })
 
-// AFS-01 AC1: the free moments of seven days from a date
+// AFS-01 AC1: the free moments of the month in the calendar
 describe('fetchSlots', () => {
-  it('asks the moments for the referral and the date', async () => {
+  it('asks the moments for the referral and the whole month', async () => {
     api.get.mockResolvedValue({ data: [slot] })
     const store = useAppointmentStore()
 
-    await store.fetchSlots(1, '2026-11-30')
+    await store.fetchSlots(1, '2026-11-01', '2026-11-30')
 
-    expect(api.get).toHaveBeenCalledWith('/api/appointments/available', { params: { referralId: 1, from: '2026-11-30' } })
+    expect(api.get).toHaveBeenCalledWith('/api/appointments/available', {
+      params: { referralId: 1, from: '2026-11-01', to: '2026-11-30' },
+    })
     expect(store.slots).toEqual([slot])
   })
 
-  // After a booking the patient can make another appointment, then the old confirmation is gone
+  // After a booking the patient can go back to the calendar, then the old confirmation is gone
   it('removes the confirmation of the previous booking', async () => {
     api.post.mockResolvedValue({ status: 201 })
     api.get.mockResolvedValue({ data: [otherSlot] })
     const store = useAppointmentStore()
-    await store.book(1, slot, '2026-11-30')
+    await store.book(1, slot)
 
-    await store.fetchSlots(1, '2026-11-30')
+    await store.fetchSlots(1, '2026-11-01', '2026-11-30')
 
     expect(store.bookedSlot).toBeNull()
   })
@@ -74,7 +76,7 @@ describe('book', () => {
     api.post.mockResolvedValue({ status: 201 })
     const store = useAppointmentStore()
 
-    const booked = await store.book(1, slot, '2026-11-30')
+    const booked = await store.book(1, slot)
 
     expect(booked).toBe(true)
     expect(api.post).toHaveBeenCalledWith('/api/appointments', {
@@ -88,15 +90,31 @@ describe('book', () => {
 
   // AFS-02 AC3: the moment is taken, message and back to the free moments without that moment
   it('a taken moment gives the message and new free moments', async () => {
+    api.get.mockResolvedValueOnce({ data: [slot, otherSlot] })
+    api.get.mockResolvedValueOnce({ data: [otherSlot] })
     api.post.mockRejectedValue(apiError(409, 'Dit moment is niet meer vrij.'))
-    api.get.mockResolvedValue({ data: [otherSlot] })
     const store = useAppointmentStore()
+    await store.fetchSlots(1, '2026-11-01', '2026-11-30')
 
-    const booked = await store.book(1, slot, '2026-11-30')
+    const booked = await store.book(1, slot)
 
     expect(booked).toBe(false)
     expect(store.error).toBe('Dit moment is niet meer vrij.')
     expect(store.slots).toEqual([otherSlot])
     expect(store.bookedSlot).toBeNull()
+  })
+
+  // The patient stays in the same month of the calendar
+  it('after a taken moment it asks the same month again', async () => {
+    api.get.mockResolvedValue({ data: [] })
+    api.post.mockRejectedValue(apiError(409, 'Dit moment is niet meer vrij.'))
+    const store = useAppointmentStore()
+    await store.fetchSlots(1, '2026-12-01', '2026-12-31')
+
+    await store.book(1, slot)
+
+    expect(api.get).toHaveBeenLastCalledWith('/api/appointments/available', {
+      params: { referralId: 1, from: '2026-12-01', to: '2026-12-31' },
+    })
   })
 })

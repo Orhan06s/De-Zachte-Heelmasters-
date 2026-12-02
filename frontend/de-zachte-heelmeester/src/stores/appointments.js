@@ -30,13 +30,17 @@ export const useAppointmentStore = defineStore('appointments', () => {
     }
   }
 
-  // The free moments for a referral, seven days from the given date (AFS-01 AC1)
-  async function fetchSlots(referralId, from) {
+  // The month that was asked last, so after a taken moment the same month is shown again
+  let lastPeriod = null
+
+  // The free moments for a referral from one date up to and including another, for example one month (AFS-01 AC1)
+  async function fetchSlots(referralId, from, to) {
     loading.value = true
     error.value = null
     bookedSlot.value = null
+    lastPeriod = { from, to }
     try {
-      const response = await api.get('/api/appointments/available', { params: { referralId, from } })
+      const response = await api.get('/api/appointments/available', { params: { referralId, from, to } })
       slots.value = response.data
     } catch (e) {
       slots.value = []
@@ -47,7 +51,7 @@ export const useAppointmentStore = defineStore('appointments', () => {
   }
 
   // Saves the chosen moment for the referral (AFS-01 AC2)
-  async function book(referralId, slot, from) {
+  async function book(referralId, slot) {
     loading.value = true
     error.value = null
     bookedSlot.value = null
@@ -63,8 +67,8 @@ export const useAppointmentStore = defineStore('appointments', () => {
     } catch (e) {
       const message = errorMessage(e)
       // AFS-02 AC3: someone else was first, back to the free moments without that moment
-      if (e.response?.status === 409) {
-        await fetchSlots(referralId, from)
+      if (e.response?.status === 409 && lastPeriod) {
+        await fetchSlots(referralId, lastPeriod.from, lastPeriod.to)
       }
       error.value = message
       return false
