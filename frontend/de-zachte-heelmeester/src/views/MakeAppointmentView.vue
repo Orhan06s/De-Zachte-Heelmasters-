@@ -1,13 +1,17 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useAppointmentStore } from '@/stores/appointments.js'
 import ErrorSummary from '@/components/ErrorSummary.vue'
 import { toIsoDate, addDays, canGoToPreviousWeek, groupByDay, formatDay, slotLabel } from '@/utils/appointmentSlots.js'
 
 const store = useAppointmentStore()
+const route = useRoute()
 const today = toIsoDate(new Date())
 
-const referralId = ref(null)
+// The referral the patient chose on the previous screen
+const referralId = ref(Number(route.params.referralId))
+const referral = computed(() => store.referrals.find((r) => r.referralId === referralId.value) ?? null)
 const from = ref(today)
 const selectedKey = ref(null)
 
@@ -23,19 +27,9 @@ const selectedSlot = computed(() => store.slots.find((slot) => slotKey(slot) ===
 
 onMounted(async () => {
   store.bookedSlot = null
-  await store.fetchReferrals()
-
-  // With one referral the patient does not have to choose
-  if (store.referrals.length === 1) {
-    await chooseReferral(store.referrals[0].referralId)
-  }
-})
-
-async function chooseReferral(id) {
-  referralId.value = id
-  from.value = today
+  await store.fetchReferrals() // for the name of the referral, also after a page refresh
   await loadWeek()
-}
+})
 
 async function loadWeek() {
   selectedKey.value = null
@@ -88,25 +82,9 @@ async function makeAnotherAppointment() {
       <template v-else>
         <ErrorSummary :message="store.error" />
 
-        <!-- More than one referral: the patient chooses for which treatment -->
-        <fieldset v-if="store.referrals.length > 1" class="referrals">
-          <legend>Voor welke doorverwijzing?</legend>
-          <label v-for="referral in store.referrals" :key="referral.referralId" class="option">
-            <input
-              type="radio"
-              name="referral"
-              :value="referral.referralId"
-              :checked="referralId === referral.referralId"
-              @change="chooseReferral(referral.referralId)"
-            />
-            {{ referral.careCode }} {{ referral.description }}
-          </label>
-        </fieldset>
-
-        <template v-if="referralId">
-          <p v-if="store.referrals.length === 1" class="referral">
-            Doorverwijzing: {{ store.referrals[0].careCode }} {{ store.referrals[0].description }}
-          </p>
+        <template v-if="referral">
+          <p class="referral">Doorverwijzing: {{ referral.careCode }} {{ referral.description }}</p>
+          <RouterLink :to="{ name: 'make-appointment' }">Andere doorverwijzing</RouterLink>
 
           <div class="week-nav">
             <button type="button" class="secondary-button" :disabled="!canGoToPreviousWeek(from, today) || store.loading" @click="previousWeek">
