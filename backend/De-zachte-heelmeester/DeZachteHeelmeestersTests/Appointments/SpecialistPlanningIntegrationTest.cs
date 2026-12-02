@@ -33,4 +33,31 @@ public class SpecialistPlanningIntegrationTest
         Assert.AreEqual("Z0001", planning[0].CareCode);
         Assert.AreEqual("Consult hart", planning[0].Description);
     }
+
+    [TestMethod]
+    [TestProperty("AFS-03", "AC2")]
+    public async Task TC_AFS_10_AppointmentOfOtherSpecialist_IsNotInPlanning()
+    {
+        // Arrange: one appointment with this specialist at 10:00, one with another cardiologist at 11:00 on the same day
+        using var specialist = await AppointmentTestHelpers.LoggedInSpecialistAsync("Cardiologie");
+        var otherSpecialistId = await AppointmentTestHelpers.CreateSpecialistAsync("Cardiologie");
+        var date = AppointmentTestHelpers.MondayInFourWeeks();
+
+        using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
+        var referralId = await AppointmentTestHelpers.CreateReferralAsync(patient, "Z0001");
+        using var otherPatient = await AppointmentTestHelpers.LoggedInPatientAsync();
+        var otherReferralId = await AppointmentTestHelpers.CreateReferralAsync(otherPatient, "Z0001");
+
+        var booking = await AppointmentTestHelpers.BookAsync(patient, referralId, specialist.EmployeeId, date, "10:00");
+        var otherBooking = await AppointmentTestHelpers.BookAsync(otherPatient, otherReferralId, otherSpecialistId, date, "11:00");
+        Assert.AreEqual(HttpStatusCode.Created, booking.StatusCode, "Booking should succeed first.");
+        Assert.AreEqual(HttpStatusCode.Created, otherBooking.StatusCode, "Booking should succeed first.");
+
+        // Act
+        var planning = await AppointmentTestHelpers.GetPlanningAsync(specialist, date);
+
+        // Assert: only the appointment of this specialist, made in this application
+        Assert.HasCount(1, planning);
+        Assert.AreEqual("10:00", planning[0].StartTime);
+    }
 }
