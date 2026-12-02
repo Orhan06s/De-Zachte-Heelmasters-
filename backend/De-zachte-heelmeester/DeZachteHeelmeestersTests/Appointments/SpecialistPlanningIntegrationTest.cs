@@ -75,4 +75,23 @@ public class SpecialistPlanningIntegrationTest
         // Assert: an empty list, not an error. The screen shows that there are no appointments.
         Assert.IsEmpty(planning);
     }
+
+    [TestMethod]
+    [TestProperty("AFS-03", "DoD")]
+    [DataRow("Patient")]
+    [DataRow("Huisarts")]
+    [DataRow("Medewerker")]
+    [DataRow("Beheerder")]
+    public async Task TC_AFS_12_OtherRole_HasNoAccessToPlanning(string role)
+    {
+        // Arrange: a logged-in user who is not a specialist
+        using var client = await AppointmentTestHelpers.LoggedInClientAsync(role);
+        var date = AppointmentTestHelpers.MondayInFourWeeks();
+
+        // Act
+        var response = await AppointmentTestHelpers.RequestPlanningAsync(client, date);
+
+        // Assert: only a specialist may see a planning (403 Forbidden)
+        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, "No planning for another role.");
+    }
 }
