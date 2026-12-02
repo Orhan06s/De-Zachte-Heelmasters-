@@ -49,9 +49,10 @@ public class AppointmentsController : ControllerBase
     }
 
     /// <summary>
-    /// Returns the free moments for a referral of the logged-in patient, for seven days starting at the given date.
+    /// Returns the free moments for a referral of the logged-in patient, from the given date up to and including the end date.
+    /// Without an end date seven days, at most six weeks (enough for one month in the calendar).
     /// </summary>
-    /// <response code="200">List of free moments. Empty when no specialist has a free moment in these seven days.</response>
+    /// <response code="200">List of free moments. Empty when no specialist has a free moment in this period.</response>
     /// <response code="401">The user is not logged in.</response>
     /// <response code="403">The user does not have the role Patient.</response>
     /// <response code="404">The patient has no referral with this id.</response>
@@ -60,7 +61,7 @@ public class AppointmentsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetAvailable([FromQuery] int referralId, [FromQuery] DateOnly? from)
+    public async Task<IActionResult> GetAvailable([FromQuery] int referralId, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId == null)
@@ -68,7 +69,7 @@ public class AppointmentsController : ControllerBase
             return Unauthorized();
         }
 
-        var result = await _appointmentService.GetAvailableSlotsForReferralAsync(userId, referralId, from);
+        var result = await _appointmentService.GetAvailableSlotsForReferralAsync(userId, referralId, from, to);
         if (!result.ReferralFound)
         {
             return NotFound(new { message = ReferralNeededMessage });

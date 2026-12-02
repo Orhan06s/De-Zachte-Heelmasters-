@@ -42,16 +42,22 @@ public class AppointmentService : IAppointmentService
 
         var referrals = await _referralRepository.GetByPatientBsnAsync(patient.BSN);
         return referrals
-            .Select(r => new ReferralResponse(r.ReferralId, r.CareCode, r.CareTreatment.Description))
+            .Select(r => new ReferralResponse(
+                r.ReferralId,
+                r.CareCode,
+                r.CareTreatment.Description,
+                r.CareTreatment.Specialization,
+                r.CareTreatment.DurationQuarters * 15))
             .ToList();
     }
 
     /// <summary>
-    /// Returns the free moments for the referral of the logged-in patient, for seven days starting at the given date (today when empty).
+    /// Returns the free moments for the referral of the logged-in patient, from the given date (today when empty)
+    /// up to and including the end date. Without an end date seven days, at most six weeks.
     /// Only specialists with the specialism of the care code, only on the days they work,
     /// with the duration from the list of care treatments.
     /// </summary>
-    public async Task<ReferralSlotsResult> GetAvailableSlotsForReferralAsync(string userId, int referralId, DateOnly? from)
+    public async Task<ReferralSlotsResult> GetAvailableSlotsForReferralAsync(string userId, int referralId, DateOnly? from, DateOnly? to = null)
     {
         var referral = await GetReferralOfPatientAsync(userId, referralId);
         if (referral == null)
@@ -63,8 +69,9 @@ public class AppointmentService : IAppointmentService
         var specialists = await _employeeRepository.GetBySpecializationAsync(treatment.Specialization);
         var slots = new List<ReferralSlotResponse>();
         var firstDay = from ?? DateOnly.FromDateTime(DutchNow());
+        var lastDay = GetLastDay(firstDay, to);
 
-        for (var date = firstDay; date < firstDay.AddDays(7); date = date.AddDays(1))
+        for (var date = firstDay; date <= lastDay; date = date.AddDays(1))
         {
             foreach (var specialist in specialists.Where(s => WorkingHours.IsWorkingDay(s.WorkDays, date)))
             {
@@ -77,6 +84,22 @@ public class AppointmentService : IAppointmentService
 
         var sorted = slots.OrderBy(s => s.Date).ThenBy(s => s.StartTime).ThenBy(s => s.SpecialistName).ToList();
         return new ReferralSlotsResult(true, sorted);
+    }
+
+    // Without an end date one week, like before. Six weeks is enough for one month in the calendar
+    // and stops a request for a whole year, which would ask the database for every day.
+    private static DateOnly GetLastDay(DateOnly firstDay, DateOnly? to)
+    {
+        const int DefaultDays = 7;
+        const int MaxDays = 42;
+
+        if (to == null)
+        {
+            return firstDay.AddDays(DefaultDays - 1);
+        }
+
+        var maxLastDay = firstDay.AddDays(MaxDays - 1);
+        return to.Value < maxLastDay ? to.Value : maxLastDay;
     }
 
     /// <summary>

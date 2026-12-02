@@ -200,6 +200,57 @@ public class AppointmentServiceTest
     }
 
     [TestMethod]
+    [TestProperty("AFS-01", "AC1")]
+    public async Task GetReferralsAsync_WithReferral_ReturnsSpecializationAndDuration()
+    {
+        // Arrange: Z0001 "Consult hart" is Cardiologie and takes 3 quarters
+        _mockReferralRepository.Setup(r => r.GetByPatientBsnAsync(Bsn))
+            .ReturnsAsync(new List<Referral> { CardiologyReferral() });
+
+        // Act
+        var result = await _appointmentService.GetReferralsAsync(UserId);
+
+        // Assert
+        Assert.HasCount(1, result);
+        Assert.AreEqual("Cardiologie", result[0].Specialization);
+        Assert.AreEqual(45, result[0].DurationMinutes, "3 quarters is 45 minutes.");
+    }
+
+    [TestMethod]
+    [TestProperty("AFS-01", "AC1")]
+    public async Task GetAvailableSlotsForReferralAsync_WithEndDate_ReturnsSlotsUntilEndDate()
+    {
+        // Arrange: four weeks, for the month in the calendar
+        var monday = NextMonday(DateTime.Today.AddDays(7));
+        var lastDay = monday.AddDays(25);
+        SetupReferral(CardiologyReferral());
+        SetupSpecialists("Cardiologie", new Employee { EmployeeId = 10, Name = "Dr. Jansen", Specialization = "Cardiologie" });
+
+        // Act
+        var result = await _appointmentService.GetAvailableSlotsForReferralAsync(UserId, 1, monday, lastDay);
+
+        // Assert
+        Assert.IsTrue(result.Slots.Any(s => s.Date == lastDay), "The end date itself is part of the period.");
+        Assert.IsTrue(result.Slots.All(s => s.Date >= monday && s.Date <= lastDay), "Only the days that were asked for.");
+    }
+
+    [TestMethod]
+    [TestProperty("AFS-01", "AC1")]
+    public async Task GetAvailableSlotsForReferralAsync_EndDateTooFar_ReturnsAtMostSixWeeks()
+    {
+        // Arrange: someone asks for a whole year
+        var monday = NextMonday(DateTime.Today.AddDays(7));
+        SetupReferral(CardiologyReferral());
+        SetupSpecialists("Cardiologie", new Employee { EmployeeId = 10, Name = "Dr. Jansen", Specialization = "Cardiologie" });
+
+        // Act
+        var result = await _appointmentService.GetAvailableSlotsForReferralAsync(UserId, 1, monday, monday.AddDays(365));
+
+        // Assert
+        Assert.IsTrue(result.Slots.All(s => s.Date < monday.AddDays(42)), "At most six weeks, enough for one month in the calendar.");
+    }
+
+    [TestMethod]
     [TestProperty("AFS-01", "AC4")]
     public async Task GetAvailableSlotsForReferralAsync_NoReferral_ReturnsErrorAndNoSlots()
     {
