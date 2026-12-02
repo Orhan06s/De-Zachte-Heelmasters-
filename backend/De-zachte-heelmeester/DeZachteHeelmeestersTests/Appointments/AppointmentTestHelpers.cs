@@ -19,6 +19,7 @@ public static class AppointmentTestHelpers
     private const string ReferralsUrl = "/api/appointments/referrals";
     private const string AvailableSlotsUrl = "/api/appointments/available";
     private const string AppointmentsUrl = "/api/appointments";
+    private const string PlanningUrl = "/api/specialist/planning";
 
     /// <summary>
     /// Returns the first Monday at least four weeks from today. Always a working day in the future, so the test does not depend on today's date.
@@ -254,4 +255,25 @@ public static class AppointmentTestHelpers
     }
 
     private sealed record ErrorResponse(string Message);
+
+    /// <summary>
+    /// Asks the planning of the logged-in user for one day and returns the response of the API.
+    /// Takes a client, so a test can also try it with another role.
+    /// </summary>
+    public static Task<HttpResponseMessage> RequestPlanningAsync(HttpClient client, DateOnly date) =>
+        client.GetAsync($"{PlanningUrl}?date={date:yyyy-MM-dd}");
+
+    /// <summary>
+    /// Gets the planning of the logged-in specialist for one day.
+    /// </summary>
+    public static async Task<List<PlanningItem>> GetPlanningAsync(TestSpecialist specialist, DateOnly date)
+    {
+        var response = await RequestPlanningAsync(specialist.Client, date);
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, "Getting the planning should succeed.");
+
+        var planning = await response.Content.ReadFromJsonAsync<List<PlanningItem>>();
+        Assert.IsNotNull(planning);
+
+        return planning;
+    }
 }
