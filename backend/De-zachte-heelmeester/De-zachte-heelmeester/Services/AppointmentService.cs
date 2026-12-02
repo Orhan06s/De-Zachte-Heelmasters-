@@ -23,6 +23,16 @@ public class AppointmentService : IAppointmentService
         _timeSlotRepository = timeSlotRepository;
     }
 
+    public Task<(List<TimeSlot> Slots, List<string> Errors)> GetAvailableTimeSlotsAsync(string patientBsn, int referralId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<List<string>> BookAppointmentAsync(string patientBsn, int referralId, int timeSlotId)
+    {
+        throw new NotImplementedException();
+    }
+
     public Task<bool> SpecialistExistsAsync(int specialistId) =>
         _employeeRepository.ExistsAsync(specialistId);
 
