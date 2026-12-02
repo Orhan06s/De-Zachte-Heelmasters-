@@ -1,0 +1,502 @@
+<script setup>
+import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import { useAppointmentStore } from '@/stores/appointments.js'
+import ErrorSummary from '@/components/ErrorSummary.vue'
+import AppIcon from '@/components/AppIcon.vue'
+import AppointmentCalendar from '@/components/AppointmentCalendar.vue'
+import TimeSlotPicker from '@/components/TimeSlotPicker.vue'
+import '@/assets/appointmentTheme.css'
+import {
+  toIsoDate,
+  formatDay,
+  monthRange,
+  addMonths,
+  canGoToPreviousMonth,
+  buildMonth,
+  uniqueTimes,
+  specialistsAt,
+} from '@/utils/appointmentSlots.js'
+
+const store = useAppointmentStore()
+const route = useRoute()
+const today = toIsoDate(new Date())
+
+// The referral the patient chose on the previous screen
+const referralId = Number(route.params.referralId)
+const referral = computed(() => store.referrals.find((r) => r.referralId === referralId) ?? null)
+
+const month = ref(today.slice(0, 7))
+const selectedDate = ref(null)
+const selectedTime = ref(null)
+const selectedSpecialistId = ref(null)
+
+const cells = computed(() => buildMonth(month.value, store.slots, today))
+const monthHasFreeTimes = computed(() => cells.value.some((cell) => cell.status === 'free'))
+const times = computed(() => (selectedDate.value ? uniqueTimes(store.slots, selectedDate.value) : []))
+
+// The specialists who are free at the chosen time. With one specialist he is chosen straight away.
+const specialists = computed(() =>
+  selectedTime.value ? specialistsAt(store.slots, selectedDate.value, selectedTime.value) : [],
+)
+const chosenSlot = computed(() => {
+  if (specialists.value.length === 1) {
+    return specialists.value[0]
+  }
+  return specialists.value.find((slot) => slot.specialistId === selectedSpecialistId.value) ?? null
+})
+
+onMounted(async () => {
+  store.bookedSlot = null
+  await store.fetchReferrals() // for the name of the referral, also after a page refresh
+  await loadMonth()
+})
+
+async function loadMonth() {
+  selectedDate.value = null
+  selectTime(null)
+  const { from, to } = monthRange(month.value)
+  await store.fetchSlots(referralId, from, to)
+}
+
+async function changeMonth(count) {
+  month.value = addMonths(month.value, count)
+  await loadMonth()
+}
+
+function selectDay(date) {
+  selectedDate.value = date
+  selectTime(null)
+}
+
+function selectTime(time) {
+  selectedTime.value = time
+  selectedSpecialistId.value = null
+}
+
+async function saveAppointment() {
+  const booked = await store.book(referralId, chosenSlot.value)
+  if (!booked) {
+    // AFS-02 AC3: the store loaded the month again, the patient stays on the same day without the taken moment
+    selectTime(null)
+  }
+}
+</script>
+
+<template>
+  <main class="appointment-theme">
+    <div class="page">
+      <RouterLink :to="{ name: 'patient-start' }" class="back-link">
+        <AppIcon name="chevron-left" :size="18" />
+        Terug naar de startpagina
+      </RouterLink>
+
+      <h1>Afspraak inplannen</h1>
+
+      <section v-if="referral" class="referral" aria-label="Doorverwijzing">
+        <span class="referral-icon"><AppIcon name="file-text" :size="22" /></span>
+        <span class="referral-title">{{ referral.careCode }} {{ referral.description }}</span>
+        <span class="chip">{{ referral.specialization }}</span>
+        <span class="chip">Duur {{ referral.durationMinutes }} minuten</span>
+        <RouterLink v-if="store.referrals.length > 1" :to="{ name: 'make-appointment' }" class="other-referral">
+          <AppIcon name="chevron-left" :size="18" />
+          Andere doorverwijzing
+        </RouterLink>
+      </section>
+
+      <ErrorSummary :message="store.error" />
+
+      <!-- After saving only the confirmation is shown (AFS-01 AC2) -->
+      <section v-if="store.bookedSlot" class="confirmation" role="status">
+        <div class="confirmation-heading">
+          <span class="check"><AppIcon name="check" /></span>
+          <h2>Je afspraak is opgeslagen</h2>
+        </div>
+        <div class="confirmation-details">
+          <p class="summary-title">
+            {{ formatDay(store.bookedSlot.date) }}, {{ store.bookedSlot.startTime }} tot {{ store.bookedSlot.endTime }}
+          </p>
+          <p>{{ store.bookedSlot.specialistName }}</p>
+          <p v-if="referral">{{ referral.careCode }} {{ referral.description }}</p>
+        </div>
+        <RouterLink :to="{ name: 'patient-start' }" class="primary-link">Naar de startpagina</RouterLink>
+      </section>
+
+      <!-- AFS-01 AC4: an unknown referral only gives the message, no calendar -->
+      <div v-else-if="referral" class="planner">
+        <AppointmentCalendar
+          :month="month"
+          :cells="cells"
+          :selected-date="selectedDate"
+          :can-go-back="canGoToPreviousMonth(month, today)"
+          :loading="store.loading"
+          @select-day="selectDay"
+          @previous-month="changeMonth(-1)"
+          @next-month="changeMonth(1)"
+        />
+
+        <section class="panel" aria-label="Vrije tijden" aria-live="polite">
+          <div class="panel-inner">
+            <p v-if="store.loading" class="empty">Bezig met laden...</p>
+
+            <div v-else-if="!monthHasFreeTimes" class="empty">
+              <span class="empty-icon"><AppIcon name="calendar" :size="26" /></span>
+              <h2>Geen vrije tijden in deze maand</h2>
+              <p>Kijk bij de volgende maand.</p>
+            </div>
+
+            <div v-else-if="!selectedDate" class="empty">
+              <span class="empty-icon"><AppIcon name="calendar" :size="26" /></span>
+              <h2>Kies eerst een dag</h2>
+              <p>Dagen met een donkere rand hebben nog vrije tijden.</p>
+            </div>
+
+            <template v-else>
+              <div class="panel-heading">
+                <h2 class="day-title">{{ formatDay(selectedDate) }}</h2>
+                <p>U kunt kiezen uit de volgende tijden voor deze datum.</p>
+              </div>
+
+              <div class="times-scroll">
+                <TimeSlotPicker :times="times" :selected-time="selectedTime" @select-time="selectTime" />
+              </div>
+
+              <div class="panel-footer">
+                <!-- More specialists free at this time: the patient chooses -->
+                <fieldset v-if="specialists.length > 1" class="specialists">
+                  <legend>Om {{ selectedTime }} zijn deze specialisten vrij</legend>
+                  <div class="specialist-options">
+                    <button
+                      v-for="slot in specialists"
+                      :key="slot.specialistId"
+                      type="button"
+                      class="specialist"
+                      :class="{ selected: slot.specialistId === selectedSpecialistId }"
+                      :aria-pressed="slot.specialistId === selectedSpecialistId"
+                      @click="selectedSpecialistId = slot.specialistId"
+                    >
+                      <AppIcon name="user-round" :size="20" />
+                      {{ slot.specialistName }}
+                    </button>
+                  </div>
+                </fieldset>
+
+                <div v-if="chosenSlot" class="summary">
+                  <span class="summary-label">Je kiest</span>
+                  <span class="summary-title">
+                    {{ formatDay(chosenSlot.date) }}, {{ chosenSlot.startTime }} tot {{ chosenSlot.endTime }}
+                  </span>
+                  <span class="summary-specialist">{{ chosenSlot.specialistName }}</span>
+                </div>
+                <p v-else class="hint">
+                  {{ selectedTime ? 'Kies een specialist om je afspraak op te slaan.' : 'Kies een tijd om je afspraak op te slaan.' }}
+                </p>
+
+                <button type="button" class="primary-button" :disabled="!chosenSlot || store.loading" @click="saveAppointment">
+                  Afspraak opslaan
+                </button>
+              </div>
+            </template>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</template>
+
+<style scoped>
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2.5rem 1rem 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.back-link,
+.other-referral {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 44px;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.back-link {
+  align-self: flex-start;
+}
+
+h1 {
+  margin: 0;
+  font-size: 2rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.referral {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--soft);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.referral-icon,
+.empty-icon,
+.check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--soft);
+  color: var(--primary);
+}
+
+.referral-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+
+.referral-title {
+  flex: 1 1 220px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.chip {
+  padding: 0.375rem 0.75rem;
+  border-radius: 999px;
+  background: var(--soft);
+  font-size: 0.875rem;
+}
+
+/* Calendar and times side by side, always the same height. The times scroll inside their panel. */
+.planner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.panel {
+  position: relative;
+  min-height: 520px;
+  border: 1px solid var(--soft);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.panel-inner {
+  position: absolute;
+  inset: 0;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.empty {
+  margin: auto;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty h2 {
+  color: var(--text);
+}
+
+.empty p {
+  margin: 0;
+}
+
+.empty-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+
+.panel-heading p {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.day-title::first-letter,
+.summary-title::first-letter {
+  text-transform: uppercase;
+}
+
+.times-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.panel-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1rem;
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.specialists {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.specialists legend {
+  margin-bottom: 0.625rem;
+  font-weight: 700;
+}
+
+.specialist-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.specialist {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.625rem 1rem;
+  border: 2px solid var(--text);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.specialist.selected {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.summary-label,
+.summary-specialist,
+.hint {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.summary-title {
+  font-weight: 700;
+}
+
+.hint {
+  margin: 0;
+}
+
+.primary-button,
+.primary-link {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 1.25rem;
+  border: none;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary-button:hover,
+.primary-link:hover {
+  background: var(--primary-dark);
+}
+
+.primary-button:disabled {
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--muted);
+  cursor: not-allowed;
+}
+
+.confirmation {
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--soft);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.confirmation-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.check {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.confirmation-details {
+  padding: 1rem;
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.confirmation-details p {
+  margin: 0;
+}
+
+.confirmation .primary-link {
+  align-self: flex-start;
+}
+
+/* On a small screen the calendar and the times are below each other */
+@media (max-width: 880px) {
+  .planner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel {
+    min-height: 0;
+  }
+
+  .panel-inner {
+    position: static;
+  }
+
+  .times-scroll {
+    flex: none;
+    overflow: visible;
+  }
+}
+</style>
