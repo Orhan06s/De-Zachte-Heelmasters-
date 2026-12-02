@@ -154,7 +154,7 @@ async function saveAppointment() {
             <template v-else>
               <div class="panel-heading">
                 <h2 class="day-title">{{ formatDay(selectedDate) }}</h2>
-                <p>{{ times.length }} vrije tijden, elke afspraak duurt {{ referral?.durationMinutes }} minuten</p>
+                <p>U kunt kiezen uit de volgende tijden voor deze datum.</p>
               </div>
 
               <div class="times-scroll">
