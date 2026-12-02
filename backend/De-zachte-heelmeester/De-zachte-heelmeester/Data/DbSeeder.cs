@@ -14,6 +14,7 @@ namespace De_zachte_heelmeester.Data
         public const string TestPasswordSetting = "TestData:Password";
         public const string TestPatientEmail = "patient@test.nl";
         public const string TestSpecialistEmail = "cardioloog@test.nl";
+        public const string TestSecondSpecialistEmail = "cardioloog2@test.nl";
 
         // A made-up BSN that passes the elfproef
         private const string TestPatientBsn = "123456782";
@@ -40,7 +41,7 @@ namespace De_zachte_heelmeester.Data
         }
 
         /// <summary>
-        /// Adds a test patient with a referral for Z0001 and a cardiologist, so you can book an appointment locally.
+        /// Adds a test patient with a referral for Z0001 and two cardiologists, so you can book an appointment locally.
         /// Every part is only added if it does not exist yet, so starting the API twice is safe.
         /// </summary>
         public static async Task SeedTestDataAsync(
@@ -64,25 +65,40 @@ namespace De_zachte_heelmeester.Data
                 await context.SaveChangesAsync();
             }
 
-            // Test specialist (Cardiologie, Monday to Friday)
-            var specialistUser = await GetOrCreateUserAsync(userManager, TestSpecialistEmail, "Specialist", password);
-
-            if (!await context.Employees.AnyAsync(e => e.UserId == specialistUser.Id))
-            {
-                context.Employees.Add(new Employee
-                {
-                    UserId = specialistUser.Id,
-                    Name = "Test Cardioloog",
-                    Specialization = "Cardiologie",
-                    WorkDays = WorkDays.MondayToFriday
-                });
-                await context.SaveChangesAsync();
-            }
+            // Two cardiologists, so the patient can choose between specialists at the same time.
+            // The second one does not work on Friday, so on Friday there is only one to choose from.
+            await AddSpecialistAsync(context, userManager, TestSpecialistEmail, "Test Cardioloog", WorkDays.MondayToFriday, password);
+            await AddSpecialistAsync(context, userManager, TestSecondSpecialistEmail, "Test Cardioloog 2",
+                WorkDays.Monday | WorkDays.Tuesday | WorkDays.Wednesday | WorkDays.Thursday, password);
 
             // Referral for the test patient
             if (!await context.Referrals.AnyAsync(r => r.PatientBSN == TestPatientBsn && r.CareCode == TestCareCode))
             {
                 context.Referrals.Add(new Referral { PatientBSN = TestPatientBsn, CareCode = TestCareCode });
+                await context.SaveChangesAsync();
+            }
+        }
+
+        // A cardiologist with an account, only added if he does not exist yet
+        private static async Task AddSpecialistAsync(
+            ApplicationDbContext context,
+            UserManager<User> userManager,
+            string email,
+            string name,
+            WorkDays workDays,
+            string password)
+        {
+            var user = await GetOrCreateUserAsync(userManager, email, "Specialist", password);
+
+            if (!await context.Employees.AnyAsync(e => e.UserId == user.Id))
+            {
+                context.Employees.Add(new Employee
+                {
+                    UserId = user.Id,
+                    Name = name,
+                    Specialization = "Cardiologie",
+                    WorkDays = workDays
+                });
                 await context.SaveChangesAsync();
             }
         }
