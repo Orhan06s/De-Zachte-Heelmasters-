@@ -60,4 +60,19 @@ public class SpecialistPlanningIntegrationTest
         Assert.HasCount(1, planning);
         Assert.AreEqual("10:00", planning[0].StartTime);
     }
+
+    [TestMethod]
+    [TestProperty("AFS-03", "AC3")]
+    public async Task TC_AFS_11_DayWithoutAppointments_GivesEmptyPlanning()
+    {
+        // Arrange: a specialist without appointments
+        using var specialist = await AppointmentTestHelpers.LoggedInSpecialistAsync("Cardiologie");
+        var date = AppointmentTestHelpers.MondayInFourWeeks();
+
+        // Act
+        var planning = await AppointmentTestHelpers.GetPlanningAsync(specialist, date);
+
+        // Assert: an empty list, not an error. The screen shows that there are no appointments.
+        Assert.IsEmpty(planning);
+    }
 }
