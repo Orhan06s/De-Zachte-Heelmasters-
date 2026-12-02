@@ -32,6 +32,7 @@ const selectedTime = ref(null)
 const selectedSpecialistId = ref(null)
 
 const cells = computed(() => buildMonth(month.value, store.slots, today))
+const monthHasFreeTimes = computed(() => cells.value.some((cell) => cell.status === 'free'))
 const times = computed(() => (selectedDate.value ? uniqueTimes(store.slots, selectedDate.value) : []))
 
 // The specialists who are free at the chosen time. With one specialist he is chosen straight away.
@@ -121,7 +122,8 @@ async function saveAppointment() {
         <RouterLink :to="{ name: 'patient-start' }" class="primary-link">Naar de startpagina</RouterLink>
       </section>
 
-      <div v-else class="planner">
+      <!-- AFS-01 AC4: an unknown referral only gives the message, no calendar -->
+      <div v-else-if="referral" class="planner">
         <AppointmentCalendar
           :month="month"
           :cells="cells"
@@ -136,6 +138,12 @@ async function saveAppointment() {
         <section class="panel" aria-label="Vrije tijden" aria-live="polite">
           <div class="panel-inner">
             <p v-if="store.loading" class="empty">Bezig met laden...</p>
+
+            <div v-else-if="!monthHasFreeTimes" class="empty">
+              <span class="empty-icon"><AppIcon name="calendar" :size="26" /></span>
+              <h2>Geen vrije tijden in deze maand</h2>
+              <p>Kijk bij de volgende maand.</p>
+            </div>
 
             <div v-else-if="!selectedDate" class="empty">
               <span class="empty-icon"><AppIcon name="calendar" :size="26" /></span>
