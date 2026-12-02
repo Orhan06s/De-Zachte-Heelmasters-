@@ -11,8 +11,27 @@ public static class AttachmentValidator
     public const string TooLargeMessage = "Een bijlage mag maximaal 5 MB zijn.";
     public const string TooManyMessage = "Je kunt maximaal 5 bijlagen toevoegen.";
     
-    public static List<string> Validate(List<AttachmentInfo>  attachments)
+    private static readonly string[] AllowedContentTypes = ["image/jpeg", "image/png", "application/pdf"];
+
+    public static List<string> Validate(List<AttachmentInfo> attachments)
     {
-        throw new NotImplementedException();
+        var errors = new List<string>();
+
+        if (attachments.Count > MaxAttachments)
+        {
+            errors.Add(TooManyMessage);
+        }
+
+        if (attachments.Any(a => !AllowedContentTypes.Contains(a.ContentType)))
+        {
+            errors.Add(FileTypeMessage);
+        }
+
+        if (attachments.Any(a => a.Size > MaxFileSize))
+        {
+            errors.Add(TooLargeMessage);
+        }
+
+        return errors;
     }
 }
