@@ -15,6 +15,7 @@ namespace De_zachte_heelmeester.Data
         public const string TestPatientEmail = "patient@test.nl";
         public const string TestSpecialistEmail = "cardioloog@test.nl";
         public const string TestSecondSpecialistEmail = "cardioloog2@test.nl";
+        public const string TestGeneralPractitionerEmail = "huisarts@test.nl";
 
         // A made-up BSN that passes the elfproef
         private const string TestPatientBsn = "123456782";
@@ -71,10 +72,19 @@ namespace De_zachte_heelmeester.Data
             await AddSpecialistAsync(context, userManager, TestSecondSpecialistEmail, "Test Cardioloog 2",
                 WorkDays.Monday | WorkDays.Tuesday | WorkDays.Wednesday | WorkDays.Thursday, password);
 
+            // Test huisarts, who placed the referral of the test patient
+            var generalPractitioner = await GetOrCreateUserAsync(userManager, TestGeneralPractitionerEmail, "Huisarts", password);
+            
             // Referral for the test patient
             if (!await context.Referrals.AnyAsync(r => r.PatientBSN == TestPatientBsn && r.CareCode == TestCareCode))
             {
-                context.Referrals.Add(new Referral { PatientBSN = TestPatientBsn, CareCode = TestCareCode });
+                context.Referrals.Add(new Referral
+                {
+                    PatientBSN = TestPatientBsn,
+                    CareCode = TestCareCode,
+                    CreatedByUserId = generalPractitioner.Id,
+                    CreatedAt = DateTime.UtcNow
+                });
                 await context.SaveChangesAsync();
             }
         }
