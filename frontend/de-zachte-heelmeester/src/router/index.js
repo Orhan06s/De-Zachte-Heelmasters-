@@ -6,6 +6,7 @@ import ChooseReferralView from '@/views/ChooseReferralView.vue'
 import MakeAppointmentView from '@/views/MakeAppointmentView.vue'
 import { useAuthStore } from '@/stores/auth.js'
 import { startPageFor, hasAccess } from '@/utils/startPage.js'
+import VerifyLinkView from '@/views/VerifyLinkView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -13,6 +14,7 @@ const router = createRouter({
     { path: '/', redirect: '/inloggen' },
     { path: '/registreren', name: 'register', component: RegisterView },
     { path: '/inloggen', name: 'login', component: LoginView },
+    { path: '/inloggen/verifieren', name: 'verify-link', component: VerifyLinkView },
     { path: '/patient', name: 'patient-start', component: StartView, meta: { title: 'patiënt', roles: ['Patient'] } },
     { path: '/patient/afspraak-maken', name: 'make-appointment', component: ChooseReferralView, meta: { roles: ['Patient'] } },
     { path: '/patient/afspraak-maken/:referralId', name: 'choose-moment', component: MakeAppointmentView, meta: { roles: ['Patient'] } },
