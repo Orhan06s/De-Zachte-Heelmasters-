@@ -11,30 +11,25 @@ auth.accessMessage = null
 </script>
 
 <template>
-    <main class="start-page">
+    <main class="app-page narrow">
         <h1>Startpagina {{ route.meta.title }}</h1>
-        <p v-if="accessMessage" class="access-message" role="alert">{{ accessMessage }}</p>
-        <p>Je bent ingelogd.</p>
-        <RouterLink v-if="route.name === 'patient-start'" :to="{ name: 'make-appointment' }">Afspraak maken</RouterLink>
+        <p v-if="accessMessage" class="app-message error" role="alert">{{ accessMessage }}</p>
+
+        <section class="app-card">
+            <p class="logged-in">Je bent ingelogd.</p>
+            <RouterLink v-if="route.name === 'patient-start'" :to="{ name: 'make-appointment' }" class="app-button">Afspraak maken</RouterLink>
+        </section>
     </main>
 </template>
 
 <style scoped>
-.start-page {
-    padding: 3rem 1rem;
-    max-width: 560px;
-    margin: 0 auto;
+.app-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
 }
 
-h1 {
-    color: #b91c1c;
-}
-
-.access-message {
-    padding: 1rem;
-    border-left: 6px solid #b91c1c;
-    border-radius: 14px;
-    background: #fef2f2;
-    color: #991b1b
+.logged-in {
+    margin: 0;
 }
 </style>
