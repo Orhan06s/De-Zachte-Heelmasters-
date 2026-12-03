@@ -4,6 +4,7 @@ import LoginView from '@/views/LoginView.vue'
 import StartView from '@/views/StartView.vue'
 import { useAuthStore } from '@/stores/auth.js'
 import { startPageFor, hasAccess } from '@/utils/startPage.js'
+import VerifyLinkView from '@/views/VerifyLinkView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -11,6 +12,7 @@ const router = createRouter({
     { path: '/', redirect: '/inloggen' },
     { path: '/registreren', name: 'register', component: RegisterView },
     { path: '/inloggen', name: 'login', component: LoginView },
+    { path: '/inloggen/verifieren', name: 'verify-link', component: VerifyLinkView },
     { path: '/patient', name: 'patient-start', component: StartView, meta: { title: 'patiënt', roles: ['Patient'] } },
     { path: '/huisarts', name: 'general-practitioner-start', component: StartView, meta: { title: 'huisarts', roles: ['Huisarts'] } },
     { path: '/specialist', name: 'specialist-start', component: StartView, meta: { title: 'specialist', roles: ['Specialist'] } },

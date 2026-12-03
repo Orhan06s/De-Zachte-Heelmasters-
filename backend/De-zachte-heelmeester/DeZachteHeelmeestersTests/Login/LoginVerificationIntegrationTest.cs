@@ -33,7 +33,8 @@ public class LoginVerificationIntegrationTest
             builder.ConfigureAppConfiguration((_, config) =>
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["Login:RequireEmailVerification"] = "true"
+                    ["Login:RequireEmailVerification"] = "true",
+                    ["Smtp:Host"] = ""
                 })));
     }
 

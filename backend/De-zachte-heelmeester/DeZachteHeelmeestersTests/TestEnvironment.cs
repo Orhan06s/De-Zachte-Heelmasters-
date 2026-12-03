@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 namespace DeZachteHeelmeestersTests;
 
 /// <summary>
@@ -26,7 +27,14 @@ public class TestEnvironment
     {
         // The API also reads the connection string from environment variables, so it uses the test database.
         Environment.SetEnvironmentVariable("ConnectionStrings__DefaultConnection", TestConnectionString);
-        Api = new WebApplicationFactory<Program>();
+                // Tests never use your own settings: no email verification and no real email
+        Api = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, config) =>
+                config.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Login:RequireEmailVerification"] = "false",
+                    ["Smtp:Host"] = ""
+                })));
 
         using var scope = Api.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
