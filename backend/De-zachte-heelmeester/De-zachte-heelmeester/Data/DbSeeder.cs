@@ -40,17 +40,20 @@ namespace De_zachte_heelmeester.Data
             // seeder data comes under this line
         }
 
-        /// <summary>
-        /// Adds a test patient with a referral for Z0001 and two cardiologists, so you can book an appointment locally.
+               /// <summary>
+        /// Adds a test patient with a referral for Z0001 and two cardiologists, so you can book an appointment.
         /// Every part is only added if it does not exist yet, so starting the API twice is safe.
         /// </summary>
         public static async Task SeedTestDataAsync(
             ApplicationDbContext context,
             UserManager<User> userManager,
-            string password)
+            string password,
+            string? emailBase = null)
         {
+            var patientEmail = TestEmail(emailBase, "patient", TestPatientEmail);
+
             // Test patient with an account
-            var patientUser = await GetOrCreateUserAsync(userManager, TestPatientEmail, "Patient", password);
+            var patientUser = await GetOrCreateUserAsync(userManager, patientEmail, "Patient", password);
 
             if (!await context.Patients.AnyAsync(p => p.BSN == TestPatientBsn))
             {
@@ -60,16 +63,17 @@ namespace De_zachte_heelmeester.Data
                     UserId = patientUser.Id,
                     FirstName = "Test",
                     LastName = "Patient",
-                    Email = TestPatientEmail
+                    Email = patientEmail
                 });
                 await context.SaveChangesAsync();
             }
 
             // Two cardiologists, so the patient can choose between specialists at the same time.
             // The second one does not work on Friday, so on Friday there is only one to choose from.
-            await AddSpecialistAsync(context, userManager, TestSpecialistEmail, "Test Cardioloog", WorkDays.MondayToFriday, password);
-            await AddSpecialistAsync(context, userManager, TestSecondSpecialistEmail, "Test Cardioloog 2",
-                WorkDays.Monday | WorkDays.Tuesday | WorkDays.Wednesday | WorkDays.Thursday, password);
+            await AddSpecialistAsync(context, userManager, TestEmail(emailBase, "cardioloog", TestSpecialistEmail),
+                "Test Cardioloog", WorkDays.MondayToFriday, password);
+            await AddSpecialistAsync(context, userManager, TestEmail(emailBase, "cardioloog2", TestSecondSpecialistEmail),
+                "Test Cardioloog 2", WorkDays.Monday | WorkDays.Tuesday | WorkDays.Wednesday | WorkDays.Thursday, password);
 
             // Referral for the test patient
             if (!await context.Referrals.AnyAsync(r => r.PatientBSN == TestPatientBsn && r.CareCode == TestCareCode))
@@ -120,6 +124,19 @@ namespace De_zachte_heelmeester.Data
 
             await userManager.AddToRoleAsync(user, role);
             return user;
+        }
+        
+        // With a real address like zachteheelmeester@gmail.com the test accounts become
+        // zachteheelmeester+patient@gmail.com etc., so all emails land in that one inbox.
+        private static string TestEmail(string? emailBase, string name, string fallback)
+        {
+            if (string.IsNullOrEmpty(emailBase))
+            {
+                return fallback;
+            }
+
+            var at = emailBase.IndexOf('@');
+            return $"{emailBase[..at]}+{name}{emailBase[at..]}";
         }
     }
 }
