@@ -47,7 +47,9 @@ public class AppointmentService : IAppointmentService
                 r.CareCode,
                 r.CareTreatment.Description,
                 r.CareTreatment.Specialization,
-                r.CareTreatment.DurationQuarters * 15))
+                r.CareTreatment.DurationQuarters * 15,
+                null,
+                []))
             .ToList();
     }
 
