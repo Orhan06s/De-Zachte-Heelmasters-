@@ -84,20 +84,20 @@ async function saveAppointment() {
 
 <template>
   <main>
-    <div class="page">
-      <RouterLink :to="{ name: 'patient-start' }" class="back-link">
+    <div class="app-page wide">
+      <RouterLink :to="{ name: 'patient-start' }" class="app-link app-link-with-icon">
         <AppIcon name="chevron-left" :size="18" />
         Terug naar de startpagina
       </RouterLink>
 
       <h1>Afspraak inplannen</h1>
 
-      <section v-if="referral" class="referral" aria-label="Doorverwijzing">
-        <span class="referral-icon"><AppIcon name="file-text" :size="22" /></span>
+      <section v-if="referral" class="app-card referral" aria-label="Doorverwijzing">
+        <span class="app-icon-box"><AppIcon name="file-text" :size="22" /></span>
         <span class="referral-title">{{ referral.careCode }} {{ referral.description }}</span>
-        <span class="chip">{{ referral.specialization }}</span>
-        <span class="chip">Duur {{ referral.durationMinutes }} minuten</span>
-        <RouterLink v-if="store.referrals.length > 1" :to="{ name: 'make-appointment' }" class="other-referral">
+        <span class="app-chip">{{ referral.specialization }}</span>
+        <span class="app-chip">Duur {{ referral.durationMinutes }} minuten</span>
+        <RouterLink v-if="store.referrals.length > 1" :to="{ name: 'make-appointment' }" class="app-link app-link-with-icon other-referral">
           <AppIcon name="chevron-left" :size="18" />
           Andere doorverwijzing
         </RouterLink>
@@ -106,9 +106,9 @@ async function saveAppointment() {
       <ErrorSummary :message="store.error" />
 
       <!-- After saving only the confirmation is shown (AFS-01 AC2) -->
-      <section v-if="store.bookedSlot" class="confirmation" role="status">
+      <section v-if="store.bookedSlot" class="app-card confirmation" role="status">
         <div class="confirmation-heading">
-          <span class="check"><AppIcon name="check" /></span>
+          <span class="app-icon-box check"><AppIcon name="check" /></span>
           <h2>Je afspraak is opgeslagen</h2>
         </div>
         <div class="confirmation-details">
@@ -118,7 +118,7 @@ async function saveAppointment() {
           <p>{{ store.bookedSlot.specialistName }}</p>
           <p v-if="referral">{{ referral.careCode }} {{ referral.description }}</p>
         </div>
-        <RouterLink :to="{ name: 'patient-start' }" class="primary-link">Naar de startpagina</RouterLink>
+        <RouterLink :to="{ name: 'patient-start' }" class="app-button">Naar de startpagina</RouterLink>
       </section>
 
       <!-- AFS-01 AC4: an unknown referral only gives the message, no calendar -->
@@ -134,18 +134,18 @@ async function saveAppointment() {
           @next-month="changeMonth(1)"
         />
 
-        <section class="panel" aria-label="Vrije tijden" aria-live="polite">
+        <section class="app-card panel" aria-label="Vrije tijden" aria-live="polite">
           <div class="panel-inner">
             <p v-if="store.loading" class="empty">Bezig met laden...</p>
 
             <div v-else-if="!monthHasFreeTimes" class="empty">
-              <span class="empty-icon"><AppIcon name="calendar" :size="26" /></span>
+              <span class="app-icon-box empty-icon"><AppIcon name="calendar" :size="26" /></span>
               <h2>Geen vrije tijden in deze maand</h2>
               <p>Kijk bij de volgende maand.</p>
             </div>
 
             <div v-else-if="!selectedDate" class="empty">
-              <span class="empty-icon"><AppIcon name="calendar" :size="26" /></span>
+              <span class="app-icon-box empty-icon"><AppIcon name="calendar" :size="26" /></span>
               <h2>Kies eerst een dag</h2>
               <p>Dagen met een donkere rand hebben nog vrije tijden.</p>
             </div>
@@ -187,11 +187,11 @@ async function saveAppointment() {
                   </span>
                   <span class="summary-specialist">{{ chosenSlot.specialistName }}</span>
                 </div>
-                <p v-else class="hint">
+                <p v-else class="app-hint">
                   {{ selectedTime ? 'Kies een specialist om je afspraak op te slaan.' : 'Kies een tijd om je afspraak op te slaan.' }}
                 </p>
 
-                <button type="button" class="primary-button" :disabled="!chosenSlot || store.loading" @click="saveAppointment">
+                <button type="button" class="app-button" :disabled="!chosenSlot || store.loading" @click="saveAppointment">
                   Afspraak opslaan
                 </button>
               </div>
@@ -204,32 +204,8 @@ async function saveAppointment() {
 </template>
 
 <style scoped>
-.page {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 2.5rem 1rem 4rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.back-link,
 .other-referral {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  min-height: 44px;
-  color: var(--primary);
-  font-weight: 700;
-}
-
-.back-link {
-  align-self: flex-start;
-}
-
-h1 {
-  margin: 0;
-  font-size: 2rem;
+  align-self: center;
 }
 
 h2 {
@@ -243,39 +219,12 @@ h2 {
   align-items: center;
   gap: 1rem;
   padding: 1rem 1.25rem;
-  border: 1px solid var(--soft);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.referral-icon,
-.empty-icon,
-.check {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: var(--soft);
-  color: var(--primary);
-}
-
-.referral-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
 }
 
 .referral-title {
   flex: 1 1 220px;
   font-size: 1.0625rem;
   font-weight: 700;
-}
-
-.chip {
-  padding: 0.375rem 0.75rem;
-  border-radius: 999px;
-  background: var(--soft);
-  font-size: 0.875rem;
 }
 
 /* Calendar and times side by side, always the same height. The times scroll inside their panel. */
@@ -288,9 +237,7 @@ h2 {
 .panel {
   position: relative;
   min-height: 520px;
-  border: 1px solid var(--soft);
-  border-radius: 12px;
-  background: var(--surface);
+  padding: 0;
 }
 
 .panel-inner {
@@ -399,8 +346,7 @@ h2 {
 }
 
 .summary-label,
-.summary-specialist,
-.hint {
+.summary-specialist {
   font-size: 0.875rem;
   color: var(--muted);
 }
@@ -409,48 +355,12 @@ h2 {
   font-weight: 700;
 }
 
-.hint {
-  margin: 0;
-}
-
-.primary-button,
-.primary-link {
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 1.25rem;
-  border: none;
-  border-radius: 10px;
-  background: var(--primary);
-  color: #ffffff;
-  font: inherit;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.primary-button:hover,
-.primary-link:hover {
-  background: var(--primary-dark);
-}
-
-.primary-button:disabled {
-  background: var(--soft);
-  color: var(--muted);
-  border: 1px solid var(--muted);
-  cursor: not-allowed;
-}
-
 .confirmation {
   max-width: 560px;
   display: flex;
   flex-direction: column;
   gap: 1rem;
   padding: 1.5rem;
-  border: 1px solid var(--soft);
-  border-radius: 12px;
-  background: var(--surface);
 }
 
 .confirmation-heading {
@@ -460,8 +370,6 @@ h2 {
 }
 
 .check {
-  width: 44px;
-  height: 44px;
   border-radius: 50%;
 }
 
@@ -475,7 +383,7 @@ h2 {
   margin: 0;
 }
 
-.confirmation .primary-link {
+.confirmation .app-button {
   align-self: flex-start;
 }
 
