@@ -37,6 +37,22 @@ public class GeneralPractitionerController : ControllerBase
     {
         return Ok(new { message = "Startpagina huisarts" });
     }
+    
+    /// <summary>
+    /// Returns all care treatments, so the huisarts can choose a care code for a referral.
+    /// Sorted by specialization and then by description.
+    /// </summary>
+    /// <response code="200">List of care treatments.</response>
+    /// <response code="401">The user is not logged in.</response>
+    /// <response code="403">The user does not have the role Huisarts.</response>
+    [HttpGet("care-treatments")]
+    [ProducesResponseType(typeof(List<CareTreatmentResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetCareTreatments()
+    {
+        return Ok(await _referralService.GetCareTreatmentsAsync());
+    }
 
     /// <summary>
     /// Places a referral for a patient. It is saved immediately, there is no draft version.
