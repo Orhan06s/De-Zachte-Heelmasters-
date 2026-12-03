@@ -8,6 +8,6 @@ public enum BookingResult
     Booked,
     InvalidRequest,
     SpecialistNotFound,
-    PatientNotFound,
-    SlotNotAvailable
+    SlotNotAvailable,
+    ReferralNotFound
 }

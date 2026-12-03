@@ -5,8 +5,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>De_zachte_heelmeester</RootNamespace>
-    <UserSecretsId>6c588520-f9f5-4a60-9978-c20a930dd29c</UserSecretsId>
-  </PropertyGroup>
+    <UserSecretsId>516c07f6-9fd4-4da5-b1de-73bae72f26fb</UserSecretsId>
+    </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="MailKit" Version="4.8.0" />
