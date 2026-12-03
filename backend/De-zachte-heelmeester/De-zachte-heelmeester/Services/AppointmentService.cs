@@ -48,8 +48,10 @@ public class AppointmentService : IAppointmentService
                 r.CareTreatment.Description,
                 r.CareTreatment.Specialization,
                 r.CareTreatment.DurationQuarters * 15,
-                null,
-                []))
+                r.Explanation,
+                r.Attachments
+                    .Select(a => new ReferralAttachmentResponse(a.ReferralAttachmentId, a.FileName, a.ContentType, a.Size))
+                    .ToList()))
             .ToList();
     }
 
