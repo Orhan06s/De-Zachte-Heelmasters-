@@ -1,7 +1,7 @@
 using De_zachte_heelmeester.Models;
 using De_zachte_heelmeester.Validators;
 
-namespace DeZachteHeelmeestersTests.Referral;
+namespace DeZachteHeelmeestersTests.Referrals;
 
 [TestClass]
 public class AttachmentValidatorTest
