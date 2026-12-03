@@ -9,6 +9,11 @@ describe('navigationLinksFor', () => {
     expect(navigationLinksFor(['Patient']).map((link) => link.label)).toEqual(['Home', 'Afspraak inplannen'])
   })
 
+  // AFS-03: the specialist goes to his planning from the navigation
+  it('specialist sees Home and Planning', () => {
+    expect(navigationLinksFor(['Specialist']).map((link) => link.label)).toEqual(['Home', 'Planning'])
+  })
+
   it.each([
     ['Patient', 'patient-start'],
     ['Huisarts', 'general-practitioner-start'],
@@ -19,7 +24,7 @@ describe('navigationLinksFor', () => {
     expect(navigationLinksFor([role])[0]).toMatchObject({ label: 'Home', name: startPage })
   })
 
-  it.each(['Huisarts', 'Specialist', 'Medewerker', 'Beheerder'])('%s does not see links of the patient', (role) => {
+  it.each(['Huisarts', 'Medewerker', 'Beheerder'])('%s does not see links of the patient', (role) => {
     expect(navigationLinksFor([role]).map((link) => link.label)).toEqual(['Home'])
   })
 
