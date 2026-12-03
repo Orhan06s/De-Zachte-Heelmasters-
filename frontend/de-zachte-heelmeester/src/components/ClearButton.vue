@@ -20,13 +20,8 @@ defineEmits(['clear'])
   padding: 0;
   border: none;
   background: none;
-  color: #4b5563;
+  color: var(--muted);
   font-size: 1.25rem;
   cursor: pointer;
-}
-
-.clear-button:focus-visible {
-  outline: 3px solid #1d4ed8;
-  outline-offset: 2px;
 }
 </style>

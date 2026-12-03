@@ -28,9 +28,4 @@ const visible = defineModel({ type: Boolean, default: false })
   width: 40px;
   height: 40px;
 }
-
-.password-toggle:focus-visible {
-  outline: 3px solid #1d4ed8;
-  outline-offset: 2px;
-}
 </style>
