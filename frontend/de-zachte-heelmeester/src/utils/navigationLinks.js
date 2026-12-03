@@ -5,7 +5,7 @@ import { startPageFor } from '@/utils/startPage.js'
 const pages = {
   Patient: [{ label: 'Afspraak inplannen', name: 'make-appointment', activeOn: ['make-appointment', 'choose-moment'] }],
   Huisarts: [],
-  Specialist: [],
+  Specialist: [{ label: 'Planning', name: 'specialist-planning', activeOn: ['specialist-planning'] }],
   Medewerker: [],
   Beheerder: [],
 }
