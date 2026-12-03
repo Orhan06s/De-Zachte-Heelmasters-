@@ -29,4 +29,9 @@ public class ReferralRepository : IReferralRepository
             .OrderByDescending(r => r.ReferralId)
             .ToListAsync();
     }
+    
+    public Task AddAsync(Referral referral)
+    {
+        throw new NotImplementedException();
+    }
 }
