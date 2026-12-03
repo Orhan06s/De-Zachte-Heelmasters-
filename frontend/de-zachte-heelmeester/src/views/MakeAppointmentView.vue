@@ -85,11 +85,6 @@ async function saveAppointment() {
 <template>
   <main>
     <div class="app-page wide">
-      <RouterLink :to="{ name: 'patient-start' }" class="app-link app-link-with-icon">
-        <AppIcon name="chevron-left" :size="18" />
-        Terug naar de startpagina
-      </RouterLink>
-
       <h1>Afspraak inplannen</h1>
 
       <section v-if="referral" class="app-card referral" aria-label="Doorverwijzing">

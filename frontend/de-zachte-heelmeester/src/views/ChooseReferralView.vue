@@ -21,11 +21,6 @@ onMounted(async () => {
 <template>
   <main>
     <div class="app-page">
-      <RouterLink :to="{ name: 'patient-start' }" class="app-link app-link-with-icon">
-        <AppIcon name="chevron-left" :size="18" />
-        Terug naar de startpagina
-      </RouterLink>
-
       <div class="heading">
         <h1>Afspraak inplannen</h1>
         <h2>Voor welke doorverwijzing wil je een afspraak maken?</h2>
