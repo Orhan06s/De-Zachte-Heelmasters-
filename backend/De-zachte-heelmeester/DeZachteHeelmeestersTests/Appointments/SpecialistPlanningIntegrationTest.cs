@@ -4,11 +4,13 @@ namespace DeZachteHeelmeestersTests.Appointments;
 
 /// <summary>
 /// AFS-03 Specialist sees his planning.
-/// Integration tests for test cases TC-AFS-09 to TC-AFS-12 from the test plan (TC-AFS-09 = AC1, TC-AFS-10 = AC2, TC-AFS-11 = AC3, TC-AFS-12 = only the role specialist has access).
+/// Integration tests for test cases TC-AFS-09 to TC-AFS-13 from the test plan (TC-AFS-09 = AC1, TC-AFS-10 = AC2, TC-AFS-11 = AC3, TC-AFS-12 = only the role specialist has access, TC-AFS-13 = a specialist without employee details gets a message).
 /// </summary>
 [TestClass]
 public class SpecialistPlanningIntegrationTest
 {
+    private const string NoEmployeeMessage = "Bij dit account zijn geen gegevens van een specialist gevonden.";
+
     [TestMethod]
     [TestProperty("AFS-03", "AC1")]
     public async Task TC_AFS_09_OpenPlanning_ShowAppointmentWithPatientCareCode()
@@ -93,5 +95,21 @@ public class SpecialistPlanningIntegrationTest
 
         // Assert: only a specialist may see a planning (403 Forbidden)
         Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, "No planning for another role.");
+    }
+
+    [TestMethod]
+    [TestProperty("AFS-03", "Extra")]
+    public async Task TC_AFS_13_SpecialistWithoutEmployeeDetails_GetsNotFound()
+    {
+        // Arrange: a user with the role Specialist, but without employee details
+        using var client = await AppointmentTestHelpers.LoggedInClientAsync("Specialist");
+        var date = AppointmentTestHelpers.MondayInFourWeeks();
+
+        // Act
+        var response = await AppointmentTestHelpers.RequestPlanningAsync(client, date);
+
+        // Assert: 404 with a message, not an empty planning that looks like a free day
+        Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode, "No planning without employee details.");
+        Assert.AreEqual(NoEmployeeMessage, await AppointmentTestHelpers.ReadErrorMessageAsync(response));
     }
 }
