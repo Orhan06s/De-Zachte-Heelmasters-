@@ -66,7 +66,7 @@ public class LoginVerificationIntegrationTest
     // AC2: the link is older than 5 minutes, the user gets a message and is not logged in
     [TestMethod]
     [TestProperty("LOG-04", "AC2")]
-    public async Task TC_LOG_10_ExpiredLink_ShowsMessageAndNotLoggedIn()
+    public async Task ExpiredLink_ShowsMessageAndNotLoggedIn()
     {
         var email = await TestEnvironment.CreateUserAsync("Patient", Password);
         using var client = CreateClient();
@@ -82,6 +82,28 @@ public class LoginVerificationIntegrationTest
         Assert.AreEqual(HttpStatusCode.Unauthorized, currentUser.StatusCode);
     }
 
+    // A link works only once, also when it is opened twice at the same time
+    [TestMethod]
+    [TestProperty("LOG-04", "AC1")]
+    public async Task SameLinkTwiceAtOnce_OnlyOneLogin()
+    {
+        // Try it 10 times, because two requests are not always exactly at the same time
+        for (var i = 0; i < 10; i++)
+        {
+            var email = await TestEnvironment.CreateUserAsync("Patient", Password);
+            using var loginClient = CreateClient();
+            await loginClient.PostAsJsonAsync(LoginUrl, new { email, password = Password });
+            var token = await GetTokenFromEmailAsync(email);
+
+            using var clientA = CreateClient();
+            using var clientB = CreateClient();
+            var responses = await Task.WhenAll(
+                clientA.PostAsJsonAsync(VerifyUrl, new { token }),
+                clientB.PostAsJsonAsync(VerifyUrl, new { token }));
+
+            Assert.AreEqual(1, responses.Count(r => r.StatusCode == HttpStatusCode.OK), "Only one of the two may log in.");
+        }
+    }
     private static HttpClient CreateClient() =>
         _api.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
