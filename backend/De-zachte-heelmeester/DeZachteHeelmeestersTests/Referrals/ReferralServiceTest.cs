@@ -151,4 +151,24 @@ public class ReferralServiceTest
         Assert.IsTrue(result.Any(e => e.Field == "attachments"));
         _mockReferralRepository.Verify(r => r.AddAsync(It.IsAny<Referral>()), Times.Never);
     }
+    
+    [TestMethod]
+    [TestProperty("VWZ-01", "Zorgcode")]
+    public async Task GetCareTreatmentsAsync_TwoCareTreatments_ReturnsBoth()
+    {
+        // Arrange
+        _mockCareTreatmentRepository.Setup(r => r.GetAllAsync()).ReturnsAsync(
+        [
+            new CareTreatment { CareCode = "Z0001", Description = "Consult hart", Specialization = "Cardiologie", DurationQuarters = 3 },
+            new CareTreatment { CareCode = "Z0021", Description = "CT-scan hoofd", Specialization = "Radiologie", DurationQuarters = 2 }
+        ]);
+
+        // Act
+        var result = await _referralService.GetCareTreatmentsAsync();
+
+        // Assert
+        Assert.AreEqual(2, result.Count);
+        Assert.AreEqual("Z0001", result[0].CareCode);
+        Assert.AreEqual("Consult hart", result[0].Description);
+    }
 }

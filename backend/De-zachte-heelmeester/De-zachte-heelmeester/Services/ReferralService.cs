@@ -72,4 +72,9 @@ public class ReferralService : IReferralService
 
         return errors;
     }
+    
+    public Task<List<CareTreatmentResponse>> GetCareTreatmentsAsync()
+    {
+        throw new NotImplementedException();
+    }
 }
