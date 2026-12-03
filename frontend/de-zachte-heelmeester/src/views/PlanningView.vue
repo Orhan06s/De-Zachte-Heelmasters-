@@ -17,14 +17,14 @@ onMounted(loadDay)
 watch(date, loadDay)
 
 async function loadDay() {
-    // An emptied date field asks nothing, the API needs a date
-    if (date.value) {
-        await store.fetchPlanning(date.value)
-    }
+  // An emptied date field asks nothing, the API needs a date
+  if (date.value) {
+    await store.fetchPlanning(date.value)
+  }
 }
 
 function goToDay(days) {
-    date.value = addDays(date.value || today, days)
+  date.value = addDays(date.value || today, days)
 }
 </script>
 
@@ -56,7 +56,11 @@ function goToDay(days) {
 
         <!-- AFS-03 AC1: time, patient, care code and description -->
         <ul v-else class="appointments">
-          <li v-for="appointment in store.appointments" :key="appointment.startTime" class="appointment">
+          <li
+            v-for="appointment in store.appointments"
+            :key="appointment.startTime"
+            class="appointment"
+          >
             <span class="time">{{ appointment.startTime }} - {{ appointment.endTime }}</span>
             <span class="patient">{{ appointment.patientName }}</span>
             <span class="app-chip">{{ appointment.careCode }} {{ appointment.description }}</span>
