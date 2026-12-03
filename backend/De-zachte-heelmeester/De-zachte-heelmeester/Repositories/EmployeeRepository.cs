@@ -20,4 +20,10 @@ public class EmployeeRepository : IEmployeeRepository
             .OrderBy(e => e.Name)
             .ToListAsync();
     }
+
+    public async Task<Employee?> GetByUserIdAsync(string userId)
+    {
+        return await _context.Employees
+            .FirstOrDefaultAsync(e => e.UserId == userId);
+    }
 }
