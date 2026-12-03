@@ -5,4 +5,5 @@ namespace De_zachte_heelmeester.Repositories;
 public interface IEmployeeRepository
 {
     Task<List<Employee>> GetBySpecializationAsync(string specialization);
+    Task<Employee?> GetByUserIdAsync(string userId);
 }
