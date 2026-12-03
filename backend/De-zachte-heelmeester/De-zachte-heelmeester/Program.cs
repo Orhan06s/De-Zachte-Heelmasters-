@@ -71,6 +71,7 @@ namespace De_zachte_heelmeester
             builder.Services.AddScoped<IReferralRepository, ReferralRepository>();
             builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
             builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+            builder.Services.AddScoped<IPlanningService, PlanningService>();
             builder.Services.AddSingleton(TimeProvider.System);
             
             builder.Services.AddCors(options =>
