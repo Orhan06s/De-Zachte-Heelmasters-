@@ -30,8 +30,9 @@ public class ReferralRepository : IReferralRepository
             .ToListAsync();
     }
     
-    public Task AddAsync(Referral referral)
+    public async Task AddAsync(Referral referral)
     {
-        throw new NotImplementedException();
+        _context.Referrals.Add(referral);
+        await _context.SaveChangesAsync();
     }
 }
