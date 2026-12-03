@@ -73,8 +73,12 @@ public class ReferralService : IReferralService
         return errors;
     }
     
-    public Task<List<CareTreatmentResponse>> GetCareTreatmentsAsync()
+    public async Task<List<CareTreatmentResponse>> GetCareTreatmentsAsync()
     {
-        throw new NotImplementedException();
+        var careTreatments = await _careTreatmentRepository.GetAllAsync();
+
+        return careTreatments
+            .Select(c => new CareTreatmentResponse(c.CareCode, c.Specialization, c.Description))
+            .ToList();
     }
 }
