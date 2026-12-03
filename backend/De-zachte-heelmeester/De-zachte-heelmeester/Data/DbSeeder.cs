@@ -18,6 +18,11 @@ namespace De_zachte_heelmeester.Data
 
         // A made-up BSN that passes the elfproef
         private const string TestPatientBsn = "123456782";
+        private const string TestPatient2Bsn = "314159265";
+        private const string TestPatient3Bsn = "271828183";
+
+        // Z0008 "Operatie hart", Cardiologie, 4 quarters of an hour
+        private const string TestSurgeryCareCode = "Z0008";
 
         // Z0001 "Consult hart", Cardiologie, 3 quarters of an hour
         private const string TestCareCode = "Z0001";
@@ -40,8 +45,8 @@ namespace De_zachte_heelmeester.Data
             // seeder data comes under this line
         }
 
-               /// <summary>
-        /// Adds a test patient with a referral for Z0001 and two cardiologists, so you can book an appointment.
+                     /// <summary>
+        /// Adds three test patients and two cardiologists for the demo.
         /// Every part is only added if it does not exist yet, so starting the API twice is safe.
         /// </summary>
         public static async Task SeedTestDataAsync(
@@ -50,23 +55,17 @@ namespace De_zachte_heelmeester.Data
             string password,
             string? emailBase = null)
         {
-            var patientEmail = TestEmail(emailBase, "patient", TestPatientEmail);
+            // Patient 1: referrals for Z0001 and Z0008
+            await AddPatientAsync(context, userManager, password, TestPatientBsn, "Jan", "Jansen",
+                TestEmail(emailBase, "patient", TestPatientEmail), TestCareCode, TestSurgeryCareCode);
 
-            // Test patient with an account
-            var patientUser = await GetOrCreateUserAsync(userManager, patientEmail, "Patient", password);
+            // Patient 2: own referral for Z0001
+            await AddPatientAsync(context, userManager, password, TestPatient2Bsn, "Fatima", "El Amrani",
+                TestEmail(emailBase, "patient2", "patient2@test.nl"), TestCareCode);
 
-            if (!await context.Patients.AnyAsync(p => p.BSN == TestPatientBsn))
-            {
-                context.Patients.Add(new Patient
-                {
-                    BSN = TestPatientBsn,
-                    UserId = patientUser.Id,
-                    FirstName = "Test",
-                    LastName = "Patient",
-                    Email = patientEmail
-                });
-                await context.SaveChangesAsync();
-            }
+            // Patient 3: no referral
+            await AddPatientAsync(context, userManager, password, TestPatient3Bsn, "Piet", "de Vries",
+                TestEmail(emailBase, "patient3", "patient3@test.nl"));
 
             // Two cardiologists, so the patient can choose between specialists at the same time.
             // The second one does not work on Friday, so on Friday there is only one to choose from.
@@ -74,15 +73,43 @@ namespace De_zachte_heelmeester.Data
                 "Test Cardioloog", WorkDays.MondayToFriday, password);
             await AddSpecialistAsync(context, userManager, TestEmail(emailBase, "cardioloog2", TestSecondSpecialistEmail),
                 "Test Cardioloog 2", WorkDays.Monday | WorkDays.Tuesday | WorkDays.Wednesday | WorkDays.Thursday, password);
-
-            // Referral for the test patient
-            if (!await context.Referrals.AnyAsync(r => r.PatientBSN == TestPatientBsn && r.CareCode == TestCareCode))
-            {
-                context.Referrals.Add(new Referral { PatientBSN = TestPatientBsn, CareCode = TestCareCode });
-                await context.SaveChangesAsync();
-            }
         }
 
+        // A patient with an account, a profile and referrals, only added if they do not exist yet
+        private static async Task AddPatientAsync(
+            ApplicationDbContext context,
+            UserManager<User> userManager,
+            string password,
+            string bsn,
+            string firstName,
+            string lastName,
+            string email,
+            params string[] careCodes)
+        {
+            var user = await GetOrCreateUserAsync(userManager, email, "Patient", password);
+
+            if (!await context.Patients.AnyAsync(p => p.BSN == bsn))
+            {
+                context.Patients.Add(new Patient
+                {
+                    BSN = bsn,
+                    UserId = user.Id,
+                    FirstName = firstName,
+                    LastName = lastName,
+                    Email = email
+                });
+                await context.SaveChangesAsync();
+            }
+
+            foreach (var careCode in careCodes)
+            {
+                if (!await context.Referrals.AnyAsync(r => r.PatientBSN == bsn && r.CareCode == careCode))
+                {
+                    context.Referrals.Add(new Referral { PatientBSN = bsn, CareCode = careCode });
+                    await context.SaveChangesAsync();
+                }
+            }
+        }
         // A cardiologist with an account, only added if he does not exist yet
         private static async Task AddSpecialistAsync(
             ApplicationDbContext context,
