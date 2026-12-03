@@ -66,7 +66,8 @@ namespace De_zachte_heelmeester
 
             // LOG-04: login links
             builder.Services.AddSingleton(TimeProvider.System);
-            builder.Services.AddScoped<De_zachte_heelmeester.Services.LoginLinkService>();
+            builder.Services.AddScoped<ILoginLinkRepository, LoginLinkRepository>();
+            builder.Services.AddScoped<ILoginLinkService, LoginLinkService>();
                       // Real email when a mail server is set, otherwise the email goes into the database
             builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
             builder.Services.AddScoped<IMailService>(services =>

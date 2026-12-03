@@ -18,13 +18,13 @@ public class AuthController : ControllerBase
 
     private readonly UserManager<User> _userManager;
     private readonly SignInManager<User> _signInManager;
-    private readonly LoginLinkService _loginLinks;
+    private readonly ILoginLinkService _loginLinks;
     private readonly LoginOptions _loginOptions;
 
     public AuthController(
         UserManager<User> userManager,
         SignInManager<User> signInManager,
-        LoginLinkService loginLinks,
+        ILoginLinkService loginLinks,
         IOptions<LoginOptions> loginOptions)
     {
         _userManager = userManager;
