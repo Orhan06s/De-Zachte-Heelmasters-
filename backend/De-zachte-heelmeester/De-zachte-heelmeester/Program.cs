@@ -68,7 +68,9 @@ namespace De_zachte_heelmeester
             builder.Services.AddScoped<IRegistrationService, RegistrationService>();
             builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             builder.Services.AddScoped<ITimeSlotRepository, TimeSlotRepository>();
+            builder.Services.AddScoped<IReferralRepository, ReferralRepository>();
             builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+            builder.Services.AddSingleton(TimeProvider.System);
             
             builder.Services.AddCors(options =>
             {
@@ -96,6 +98,25 @@ namespace De_zachte_heelmeester
                 }
 
                 await DbSeeder.SeedAsync(context, roleManager);
+
+                // Test data for trying the app locally, never online.
+                // The password comes from user-secrets, so it is not in the code.
+                if (app.Environment.IsDevelopment())
+                {
+                    var testPassword = app.Configuration[DbSeeder.TestPasswordSetting];
+
+                    if (string.IsNullOrEmpty(testPassword))
+                    {
+                        app.Logger.LogWarning("No test data: set {Setting} with dotnet user-secrets (see DbSeeder).", DbSeeder.TestPasswordSetting);
+                    }
+                    else
+                    {
+                        var userManager = scope.ServiceProvider
+                            .GetRequiredService<UserManager<User>>();
+
+                        await DbSeeder.SeedTestDataAsync(context, userManager, testPassword);
+                    }
+                }
             }
             // Configure HTTP request pipeline
             if (app.Environment.IsDevelopment())
