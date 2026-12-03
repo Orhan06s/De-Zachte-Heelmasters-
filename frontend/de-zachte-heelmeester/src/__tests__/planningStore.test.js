@@ -67,4 +67,21 @@ describe('fetchPlanning', () => {
     expect(store.appointments).toEqual([])
     expect(store.error).toBe('Bij dit account zijn geen gegevens van een specialist gevonden.')
   })
+
+  // Switching days quickly, an answer for an older day that arrives later must not replace the newer day
+  it('an older answer that arrives later is ignored', async () => {
+    let answerFirstDay
+    api.get
+      .mockReturnValueOnce(new Promise((resolve) => (answerFirstDay = resolve)))
+      .mockResolvedValueOnce({ data: [] })
+    const store = usePlanningStore()
+
+    const firstDay = store.fetchPlanning('2026-12-07')
+    await store.fetchPlanning('2026-12-08')
+    answerFirstDay({ data: [appointment] })
+    await firstDay
+
+    expect(store.appointments).toEqual([])
+    expect(store.loading).toBe(false)
+  })
 })
