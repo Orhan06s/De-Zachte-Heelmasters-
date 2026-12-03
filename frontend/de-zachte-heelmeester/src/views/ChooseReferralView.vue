@@ -4,7 +4,6 @@ import { useRouter } from 'vue-router'
 import { useAppointmentStore } from '@/stores/appointments.js'
 import ErrorSummary from '@/components/ErrorSummary.vue'
 import AppIcon from '@/components/AppIcon.vue'
-import '@/assets/appointmentTheme.css'
 
 const store = useAppointmentStore()
 const router = useRouter()
@@ -20,7 +19,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="appointment-theme">
+  <main>
     <div class="page">
       <RouterLink :to="{ name: 'patient-start' }" class="back-link">
         <AppIcon name="chevron-left" :size="18" />

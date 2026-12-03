@@ -6,7 +6,6 @@ import ErrorSummary from '@/components/ErrorSummary.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import AppointmentCalendar from '@/components/AppointmentCalendar.vue'
 import TimeSlotPicker from '@/components/TimeSlotPicker.vue'
-import '@/assets/appointmentTheme.css'
 import {
   toIsoDate,
   formatDay,
@@ -84,7 +83,7 @@ async function saveAppointment() {
 </script>
 
 <template>
-  <main class="appointment-theme">
+  <main>
     <div class="page">
       <RouterLink :to="{ name: 'patient-start' }" class="back-link">
         <AppIcon name="chevron-left" :size="18" />
