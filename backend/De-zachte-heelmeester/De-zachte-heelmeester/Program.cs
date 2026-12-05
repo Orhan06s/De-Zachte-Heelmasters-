@@ -83,8 +83,11 @@ namespace De_zachte_heelmeester
             builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             builder.Services.AddScoped<ITimeSlotRepository, TimeSlotRepository>();
             builder.Services.AddScoped<IReferralRepository, ReferralRepository>();
+            builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
             builder.Services.AddScoped<IAppointmentService, AppointmentService>();
             builder.Services.Configure<LoginOptions>(builder.Configuration.GetSection("Login"));
+            builder.Services.AddScoped<IPlanningService, PlanningService>();
+
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("VueFrontend", policy =>
@@ -111,23 +114,23 @@ namespace De_zachte_heelmeester
 
                 await DbSeeder.SeedAsync(context, roleManager);
 
-                // Test data for trying the app locally, never online.
-                // The password comes from user-secrets, so it is not in the code.
-                if (app.Environment.IsDevelopment())
+                                // Test data: locally, and on acceptatie when TestData:Password is set there.
+                // Never set TestData:Password on production. The password is not in the code.
+                var testPassword = app.Configuration[DbSeeder.TestPasswordSetting];
+
+                if (!string.IsNullOrEmpty(testPassword))
                 {
-                    var testPassword = app.Configuration[DbSeeder.TestPasswordSetting];
+                    var userManager = scope.ServiceProvider
+                        .GetRequiredService<UserManager<User>>();
 
-                    if (string.IsNullOrEmpty(testPassword))
-                    {
-                        app.Logger.LogWarning("No test data: set {Setting} with dotnet user-secrets (see DbSeeder).", DbSeeder.TestPasswordSetting);
-                    }
-                    else
-                    {
-                        var userManager = scope.ServiceProvider
-                            .GetRequiredService<UserManager<User>>();
+                    // Optional: a real address, so the test accounts can receive email (see DbSeeder)
+                    var testEmail = app.Configuration["TestData:Email"];
 
-                        await DbSeeder.SeedTestDataAsync(context, userManager, testPassword);
-                    }
+                    await DbSeeder.SeedTestDataAsync(context, userManager, testPassword, testEmail);
+                }
+                else if (app.Environment.IsDevelopment())
+                {
+                    app.Logger.LogWarning("No test data: set {Setting} with dotnet user-secrets (see DbSeeder).", DbSeeder.TestPasswordSetting);
                 }
             }
             // Configure HTTP request pipeline

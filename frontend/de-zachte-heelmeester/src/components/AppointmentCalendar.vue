@@ -30,7 +30,7 @@ function ariaLabel(cell) {
 </script>
 
 <template>
-  <section class="calendar" aria-label="Kalender">
+  <section class="app-card calendar" aria-label="Kalender">
     <div class="calendar-header">
       <h2>{{ formatMonth(month) }}</h2>
       <button type="button" class="nav-button" aria-label="Vorige maand" :disabled="!canGoBack || loading" @click="emit('previous-month')">
@@ -75,9 +75,6 @@ function ariaLabel(cell) {
   flex-direction: column;
   gap: 1rem;
   padding: 1.5rem;
-  border: 1px solid var(--soft);
-  border-radius: 12px;
-  background: var(--surface);
 }
 
 .calendar-header {

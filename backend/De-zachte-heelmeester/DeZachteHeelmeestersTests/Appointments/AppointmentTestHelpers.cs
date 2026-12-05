@@ -19,6 +19,7 @@ public static class AppointmentTestHelpers
     private const string ReferralsUrl = "/api/appointments/referrals";
     private const string AvailableSlotsUrl = "/api/appointments/available";
     private const string AppointmentsUrl = "/api/appointments";
+    private const string PlanningUrl = "/api/specialist/planning";
 
     /// <summary>
     /// Returns the first Monday at least four weeks from today. Always a working day in the future, so the test does not depend on today's date.
@@ -44,6 +45,28 @@ public static class AppointmentTestHelpers
     /// </summary>
     public static async Task<int> CreateSpecialistAsync(string specialization, WorkDays workDays = WorkDays.MondayToFriday)
     {
+        var (employeeId, _) = await CreateSpecialistWithEmailAsync(specialization, workDays);
+        return employeeId;
+    }
+
+    /// <summary>
+    /// Returns a new specialist that is logged in. The client keeps the login cookie.
+    /// </summary>
+    public static async Task<TestSpecialist> LoggedInSpecialistAsync(string specialization = "Cardiologie")
+    {
+        var (employeeId, email) = await CreateSpecialistWithEmailAsync(specialization, WorkDays.MondayToFriday);
+
+        var client = TestEnvironment.CreateClient();
+        var login = await client.PostAsJsonAsync(LoginUrl, new { email, password = Password });
+
+        Assert.AreEqual(HttpStatusCode.OK, login.StatusCode, "Logging in should succeed first.");
+
+        return new TestSpecialist(client, employeeId);
+    }
+
+    // Creates the user with the role Specialist and the employee that belongs to it.
+    private static async Task<(int EmployeeId, string Email)> CreateSpecialistWithEmailAsync(string specialization, WorkDays workDays)
+    {
         var email = await TestEnvironment.CreateUserAsync("Specialist", Password);
 
         using var scope = TestEnvironment.Api.Services.CreateScope();
@@ -57,7 +80,7 @@ public static class AppointmentTestHelpers
         db.Employees.Add(specialist);
         await db.SaveChangesAsync();
 
-        return specialist.EmployeeId;
+        return (specialist.EmployeeId, email);
     }
 
     /// <summary>
@@ -232,4 +255,25 @@ public static class AppointmentTestHelpers
     }
 
     private sealed record ErrorResponse(string Message);
+
+    /// <summary>
+    /// Asks the planning of the logged-in user for one day and returns the response of the API.
+    /// Takes a client, so a test can also try it with another role.
+    /// </summary>
+    public static Task<HttpResponseMessage> RequestPlanningAsync(HttpClient client, DateOnly date) =>
+        client.GetAsync($"{PlanningUrl}?date={date:yyyy-MM-dd}");
+
+    /// <summary>
+    /// Gets the planning of the logged-in specialist for one day.
+    /// </summary>
+    public static async Task<List<PlanningItem>> GetPlanningAsync(TestSpecialist specialist, DateOnly date)
+    {
+        var response = await RequestPlanningAsync(specialist.Client, date);
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, "Getting the planning should succeed.");
+
+        var planning = await response.Content.ReadFromJsonAsync<List<PlanningItem>>();
+        Assert.IsNotNull(planning);
+
+        return planning;
+    }
 }

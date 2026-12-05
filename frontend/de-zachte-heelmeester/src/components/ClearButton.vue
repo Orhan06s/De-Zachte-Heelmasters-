@@ -1,4 +1,6 @@
 <script setup>
+import AppIcon from '@/components/AppIcon.vue'
+
 defineProps({
   label: { type: String, required: true },
 })
@@ -7,7 +9,9 @@ defineEmits(['clear'])
 </script>
 
 <template>
-  <button type="button" class="clear-button" :aria-label="`${label} leegmaken`" @click="$emit('clear')">✕</button>
+  <button type="button" class="clear-button" :aria-label="`${label} leegmaken`" @click="$emit('clear')">
+    <AppIcon name="x" :size="20" />
+  </button>
 </template>
 
 <style scoped>
@@ -20,13 +24,7 @@ defineEmits(['clear'])
   padding: 0;
   border: none;
   background: none;
-  color: #4b5563;
-  font-size: 1.25rem;
+  color: var(--muted);
   cursor: pointer;
-}
-
-.clear-button:focus-visible {
-  outline: 3px solid #1d4ed8;
-  outline-offset: 2px;
 }
 </style>
