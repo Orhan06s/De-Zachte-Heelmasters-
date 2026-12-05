@@ -9,6 +9,10 @@ export const useAuthStore = defineStore('auth', () => {
   const errors = ref([])
   const roles = ref([])
   const accessMessage = ref(null)
+  // LOG-04: message after logging in when the user has to click the link in the email
+  const checkEmailMessage = ref(null)
+  // LOG-04: message the login page shows once, for example "link verlopen"
+  const loginNotice = ref(null)
 
   async function register(bsn, email, password) {
     loading.value = true
@@ -26,12 +30,38 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  // Returns 'logged-in', 'check-email' or false
   async function login(email, password) {
     loading.value = true
     error.value = null
     errors.value = []
+    checkEmailMessage.value = null
     try {
       const response = await api.post('/api/auth/login', { email, password })
+
+      if (response.data.verificationRequired) {
+        roles.value = []
+        checkEmailMessage.value = response.data.message
+        return 'check-email'
+      }
+
+      roles.value = response.data.roles
+      return 'logged-in'
+    } catch (e) {
+      roles.value = []
+      error.value = errorMessage(e)
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
+  // LOG-04: checks the link from the email
+  async function verifyLink(token) {
+    loading.value = true
+    error.value = null
+    try {
+      const response = await api.post('/api/auth/verify-link', { token })
       roles.value = response.data.roles
       return true
     } catch (e) {
@@ -52,5 +82,8 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { loading, error, errors, roles, accessMessage, register, login, fetchCurrentUser }
+  return {
+    loading, error, errors, roles, accessMessage, checkEmailMessage, loginNotice,
+    register, login, verifyLink, fetchCurrentUser,
+  }
 })

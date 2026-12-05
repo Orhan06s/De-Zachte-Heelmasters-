@@ -13,15 +13,20 @@ const email = ref('')
 const password = ref('')
 const showPassword = ref(false)
 
-// Remove a message that another page left in the store
-auth.error = null
+// Show a message another page left for the login page (like "link verlopen"), only once
+auth.error = auth.loginNotice
+auth.loginNotice = null
+auth.checkEmailMessage = null
 
 async function handleLogin() {
-    const success = await auth.login(email.value, password.value)
+    const result = await auth.login(email.value, password.value)
 
-    if (success) {
+    if (result === 'logged-in') {
         // The user goes to the start page of his role
         router.push({ name: startPageFor(auth.roles) })
+    } else if (result === 'check-email') {
+        // LOG-04: the user has to click the link in the email first
+        password.value = ''
     } else {
         // The email address stays filled in, only the password is cleared
         password.value = ''
@@ -53,7 +58,7 @@ async function handleLogin() {
                 </div>
 
                 <ErrorSummary :message="auth.error" />
-
+                <p v-if="auth.checkEmailMessage" class="app-message success" role="status">{{ auth.checkEmailMessage }}</p>
                 <button type="submit" class="app-button" :disabled="auth.loading || !email || !password">
                     {{ auth.loading ? 'Bezig met inloggen...' : 'Inloggen' }}
                 </button>
@@ -63,3 +68,4 @@ async function handleLogin() {
         </section>
     </main>
 </template>
+

@@ -21,6 +21,8 @@ public class UserRepository : IUserRepository
         {
             return null;
         }
+                // A user who registers himself is always a patient
+        await _userManager.AddToRoleAsync(user, "Patient");
 
         return user.Id;
     }

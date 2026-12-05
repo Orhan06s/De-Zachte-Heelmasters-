@@ -5,6 +5,7 @@ using De_zachte_heelmeester.Repositories;
 using De_zachte_heelmeester.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace De_zachte_heelmeester
 {
@@ -62,7 +63,20 @@ namespace De_zachte_heelmeester
             builder.Services.AddOpenApi();
 
             builder.Services.AddDataProtection();
-                        
+
+            // LOG-04: login links
+            builder.Services.AddSingleton(TimeProvider.System);
+            builder.Services.AddScoped<ILoginLinkRepository, LoginLinkRepository>();
+            builder.Services.AddScoped<ILoginLinkService, LoginLinkService>();
+                      // Real email when a mail server is set, otherwise the email goes into the database
+            builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
+            builder.Services.AddScoped<IMailService>(services =>
+            {
+                var smtp = services.GetRequiredService<IOptions<SmtpOptions>>().Value;
+                return string.IsNullOrEmpty(smtp.Host)
+                    ? ActivatorUtilities.CreateInstance<DatabaseMailService>(services)
+                    : ActivatorUtilities.CreateInstance<SmtpMailService>(services);
+            });
             builder.Services.AddScoped<IPatientRepository, PatientRepository>();
             builder.Services.AddScoped<IUserRepository, UserRepository>();
             builder.Services.AddScoped<IRegistrationService, RegistrationService>();
@@ -71,9 +85,9 @@ namespace De_zachte_heelmeester
             builder.Services.AddScoped<IReferralRepository, ReferralRepository>();
             builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
             builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+            builder.Services.Configure<LoginOptions>(builder.Configuration.GetSection("Login"));
             builder.Services.AddScoped<IPlanningService, PlanningService>();
-            builder.Services.AddSingleton(TimeProvider.System);
-            
+
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("VueFrontend", policy =>
@@ -83,7 +97,6 @@ namespace De_zachte_heelmeester
                         .AllowAnyMethod();
                 });
             });
-            
             var app = builder.Build();
 
              // Database: migrations only locally (online the pipeline does this), roles always
