@@ -22,6 +22,10 @@ namespace De_zachte_heelmeester.Data
         public DbSet<Referral> Referrals => Set<Referral>();
         public DbSet<CareTreatment> CareTreatments => Set<CareTreatment>();
 
+        public DbSet<DossierEvent> DossierEvents { get; set; }
+        public DbSet<DossierAttachment> DossierAttachments { get; set; }
+        public DbSet<DossierComment> DossierComments { get; set; }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

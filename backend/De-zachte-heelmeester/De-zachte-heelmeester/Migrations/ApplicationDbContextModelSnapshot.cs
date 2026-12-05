@@ -779,6 +779,110 @@ namespace De_zachte_heelmeester.Migrations
                         });
                 });
 
+            modelBuilder.Entity("De_zachte_heelmeester.Models.DossierAttachment", b =>
+                {
+                    b.Property<int>("AttachmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AttachmentId"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<int>("DossierEventEventId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("AttachmentId");
+
+                    b.HasIndex("DossierEventEventId");
+
+                    b.ToTable("DossierAttachments");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.DossierComment", b =>
+                {
+                    b.Property<int>("CommentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CommentId"));
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AuthorRole")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DossierEventEventId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("int");
+
+                    b.HasKey("CommentId");
+
+                    b.HasIndex("DossierEventEventId");
+
+                    b.ToTable("DossierComments");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.DossierEvent", b =>
+                {
+                    b.Property<int>("EventId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EventId"));
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AuthorRole")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PatientBSN")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
+
+                    b.HasKey("EventId");
+
+                    b.HasIndex("PatientBSN");
+
+                    b.ToTable("DossierEvents");
+                });
+
             modelBuilder.Entity("De_zachte_heelmeester.Models.Employee", b =>
                 {
                     b.Property<int>("EmployeeId")
@@ -836,7 +940,7 @@ namespace De_zachte_heelmeester.Migrations
 
                     b.ToTable("Patients", t =>
                         {
-                            t.HasCheckConstraint("CK_Patients_BSN", "[BSN] <> '000000000'\nAND CASE\n    WHEN LEN([BSN]) = 9 AND [BSN] NOT LIKE '%[^0-9]%' THEN\n        ( CAST(SUBSTRING([BSN], 1, 1) AS INT) * 9\n        + CAST(SUBSTRING([BSN], 2, 1) AS INT) * 8\n        + CAST(SUBSTRING([BSN], 3, 1) AS INT) * 7\n        + CAST(SUBSTRING([BSN], 4, 1) AS INT) * 6\n        + CAST(SUBSTRING([BSN], 5, 1) AS INT) * 5\n        + CAST(SUBSTRING([BSN], 6, 1) AS INT) * 4\n        + CAST(SUBSTRING([BSN], 7, 1) AS INT) * 3\n        + CAST(SUBSTRING([BSN], 8, 1) AS INT) * 2\n        - CAST(SUBSTRING([BSN], 9, 1) AS INT) ) % 11\n    ELSE 1\nEND = 0");
+                            t.HasCheckConstraint("CK_Patients_BSN", "[BSN] <> '000000000'\r\nAND CASE\r\n    WHEN LEN([BSN]) = 9 AND [BSN] NOT LIKE '%[^0-9]%' THEN\r\n        ( CAST(SUBSTRING([BSN], 1, 1) AS INT) * 9\r\n        + CAST(SUBSTRING([BSN], 2, 1) AS INT) * 8\r\n        + CAST(SUBSTRING([BSN], 3, 1) AS INT) * 7\r\n        + CAST(SUBSTRING([BSN], 4, 1) AS INT) * 6\r\n        + CAST(SUBSTRING([BSN], 5, 1) AS INT) * 5\r\n        + CAST(SUBSTRING([BSN], 6, 1) AS INT) * 4\r\n        + CAST(SUBSTRING([BSN], 7, 1) AS INT) * 3\r\n        + CAST(SUBSTRING([BSN], 8, 1) AS INT) * 2\r\n        - CAST(SUBSTRING([BSN], 9, 1) AS INT) ) % 11\r\n    ELSE 1\r\nEND = 0");
 
                             t.HasCheckConstraint("CK_Patients_Email", "[Email] IS NULL OR [Email] LIKE '%_@_%._%'");
                         });
@@ -1165,6 +1269,39 @@ namespace De_zachte_heelmeester.Migrations
                     b.Navigation("TimeSlot");
                 });
 
+            modelBuilder.Entity("De_zachte_heelmeester.Models.DossierAttachment", b =>
+                {
+                    b.HasOne("De_zachte_heelmeester.Models.DossierEvent", "DossierEvent")
+                        .WithMany("Attachments")
+                        .HasForeignKey("DossierEventEventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DossierEvent");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.DossierComment", b =>
+                {
+                    b.HasOne("De_zachte_heelmeester.Models.DossierEvent", "DossierEvent")
+                        .WithMany("Comments")
+                        .HasForeignKey("DossierEventEventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DossierEvent");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.DossierEvent", b =>
+                {
+                    b.HasOne("De_zachte_heelmeester.Models.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientBSN")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Patient");
+                });
+
             modelBuilder.Entity("De_zachte_heelmeester.Models.Employee", b =>
                 {
                     b.HasOne("De_zachte_heelmeester.Models.User", "User")
@@ -1276,6 +1413,13 @@ namespace De_zachte_heelmeester.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.DossierEvent", b =>
+                {
+                    b.Navigation("Attachments");
+
+                    b.Navigation("Comments");
                 });
 
             modelBuilder.Entity("De_zachte_heelmeester.Models.Employee", b =>
