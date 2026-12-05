@@ -1,6 +1,6 @@
-
 using De_zachte_heelmeester.Data;
 using De_zachte_heelmeester.Models;
+using De_zachte_heelmeester.Repositories;
 using De_zachte_heelmeester.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -62,18 +62,67 @@ namespace De_zachte_heelmeester
 
             builder.Services.AddDataProtection();
 
+            // Role login services (LOG-05)
             builder.Services.AddScoped<IUserRoleProvider, IdentityUserRoleProvider>();
             builder.Services.AddScoped<RoleLoginService>();
 
+            // Repositories and domain services
+            builder.Services.AddScoped<IPatientRepository, PatientRepository>();
+            builder.Services.AddScoped<IUserRepository, UserRepository>();
+            builder.Services.AddScoped<IRegistrationService, RegistrationService>();
+            builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+            builder.Services.AddScoped<ITimeSlotRepository, TimeSlotRepository>();
+            builder.Services.AddScoped<IReferralRepository, ReferralRepository>();
+            builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
+            builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+            builder.Services.AddScoped<IPlanningService, PlanningService>();
+            builder.Services.AddSingleton(TimeProvider.System);
+
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("VueFrontend", policy =>
+                {
+                    policy.WithOrigins("http://localhost:5173")
+                        .AllowAnyHeader()
+                        .AllowAnyMethod();
+                });
+            });
+
             var app = builder.Build();
 
-            // Seed database
+            // Database: migrations only locally (online the pipeline does this), roles always
             using (var scope = app.Services.CreateScope())
             {
                 var context = scope.ServiceProvider
                     .GetRequiredService<ApplicationDbContext>();
+                var roleManager = scope.ServiceProvider
+                    .GetRequiredService<RoleManager<IdentityRole>>();
 
-                await DbSeeder.SeedAsync(context);
+                if (app.Environment.IsDevelopment())
+                {
+                    await context.Database.MigrateAsync();
+                }
+
+                await DbSeeder.SeedAsync(context, roleManager);
+
+                // Test data: locally, and on acceptatie when TestData:Password is set there.
+                // Never set TestData:Password on production. The password is not in the code.
+                var testPassword = app.Configuration[DbSeeder.TestPasswordSetting];
+
+                if (!string.IsNullOrEmpty(testPassword))
+                {
+                    var userManager = scope.ServiceProvider
+                        .GetRequiredService<UserManager<User>>();
+
+                    // Optional: a real address, so the test accounts can receive email (see DbSeeder)
+                    var testEmail = app.Configuration["TestData:Email"];
+
+                    await DbSeeder.SeedTestDataAsync(context, userManager, testPassword, testEmail);
+                }
+                else if (app.Environment.IsDevelopment())
+                {
+                    app.Logger.LogWarning("No test data: set {Setting} with dotnet user-secrets (see DbSeeder).", DbSeeder.TestPasswordSetting);
+                }
             }
 
             // Configure HTTP request pipeline
@@ -83,11 +132,23 @@ namespace De_zachte_heelmeester
             }
 
             app.UseHttpsRedirection();
+            // Serve the Vue frontend from wwwroot
+            app.UseDefaultFiles();
+            app.UseStaticFiles();
 
+            app.UseCors("VueFrontend");
             app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapControllers();
+            // Health check for the deploy pipeline
+            app.MapGet("/api/health", async (ApplicationDbContext db) =>
+                await db.Database.CanConnectAsync()
+                    ? Results.Ok(new { status = "ok" })
+                    : Results.Problem("database onbereikbaar"));
+
+            // Vue routes (like /login) go to index.html
+            app.MapFallbackToFile("index.html");
 
             app.Run();
         }

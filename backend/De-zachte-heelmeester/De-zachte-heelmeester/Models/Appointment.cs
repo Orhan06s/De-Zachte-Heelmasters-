@@ -8,10 +8,13 @@ namespace De_zachte_heelmeester.Models
         public int AppointmentId { get; set; }
 
         [Required]
-        public string PatientBSN { get; set; } = string.Empty;
+        public string PatientBSN { get; set; } = String.Empty;
 
         [Required]
         public int TimeSlotId { get; set; }
+
+        [Required]
+        public int ReferralId { get; set; }
 
         [Required]
         public AppointmentStatus Status { get; set; }
@@ -20,5 +23,7 @@ namespace De_zachte_heelmeester.Models
         public Patient Patient { get; set; } = null!;
 
         public TimeSlot TimeSlot { get; set; } = null!;
+
+        public Referral Referral { get; set; } = null!;
     }
 }

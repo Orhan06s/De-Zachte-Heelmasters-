@@ -19,6 +19,8 @@ namespace De_zachte_heelmeester.Data
         public DbSet<TimeSlot> TimeSlots => Set<TimeSlot>();
         public DbSet<Appointment> Appointments => Set<Appointment>();
         public DbSet<UserSession> UserSessions => Set<UserSession>();
+        public DbSet<Referral> Referrals => Set<Referral>();
+        public DbSet<CareTreatment> CareTreatments => Set<CareTreatment>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -76,6 +78,31 @@ namespace De_zachte_heelmeester.Data
                 .HasForeignKey(a => a.TimeSlotId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // Referral - Appointment (1 to many)
+            builder.Entity<Appointment>()
+                .HasOne(a => a.Referral)
+                .WithMany(r => r.Appointments)
+                .HasForeignKey(a => a.ReferralId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Patient - Referral (1 to many)
+            builder.Entity<Referral>()
+                .HasOne(r => r.Patient)
+                .WithMany()
+                .HasForeignKey(r => r.PatientBSN)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // CareTreatment - Referral (1 to many)
+            builder.Entity<Referral>()
+                .HasOne(r => r.CareTreatment)
+                .WithMany()
+                .HasForeignKey(r => r.CareCode)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // List of care treatments from the case, filled by the migration
+            builder.Entity<CareTreatment>()
+                .HasData(CareTreatmentData.All);
+
             // AppointmentStatus stored as string
             builder.Entity<Appointment>()
                 .Property(a => a.Status)
@@ -86,6 +113,38 @@ namespace De_zachte_heelmeester.Data
                 .Property(p => p.BSN)
                 .HasMaxLength(9)
                 .IsRequired();
+            
+            // Patients: controles op databaseniveau
+            builder.Entity<Patient>()
+                .ToTable(p =>
+                {
+                    // BSN: 9 cijfers en de elfproef (dezelfde regel als BsnValidator in de backend)
+                    p.HasCheckConstraint("CK_Patients_BSN", """
+                                                            [BSN] <> '000000000'
+                                                            AND CASE
+                                                                WHEN LEN([BSN]) = 9 AND [BSN] NOT LIKE '%[^0-9]%' THEN
+                                                                    ( CAST(SUBSTRING([BSN], 1, 1) AS INT) * 9
+                                                                    + CAST(SUBSTRING([BSN], 2, 1) AS INT) * 8
+                                                                    + CAST(SUBSTRING([BSN], 3, 1) AS INT) * 7
+                                                                    + CAST(SUBSTRING([BSN], 4, 1) AS INT) * 6
+                                                                    + CAST(SUBSTRING([BSN], 5, 1) AS INT) * 5
+                                                                    + CAST(SUBSTRING([BSN], 6, 1) AS INT) * 4
+                                                                    + CAST(SUBSTRING([BSN], 7, 1) AS INT) * 3
+                                                                    + CAST(SUBSTRING([BSN], 8, 1) AS INT) * 2
+                                                                    - CAST(SUBSTRING([BSN], 9, 1) AS INT) ) % 11
+                                                                ELSE 1
+                                                            END = 0
+                                                            """);
+
+                    // E-mailadres: mag leeg zijn (de huisarts vult het niet in), anders de vorm naam@domein.nl
+                    p.HasCheckConstraint("CK_Patients_Email", "[Email] IS NULL OR [Email] LIKE '%_@_%._%'");
+                });
+
+            // AspNetUsers: één account per e-mailadres, ook als twee registraties tegelijk binnenkomen
+            builder.Entity<User>()
+                .HasIndex(u => u.NormalizedEmail)
+                .IsUnique()
+                .HasFilter("[NormalizedEmail] IS NOT NULL");
 
             // Refresh token hash configuration
             builder.Entity<UserSession>()
