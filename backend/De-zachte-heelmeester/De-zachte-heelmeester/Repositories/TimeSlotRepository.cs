@@ -18,13 +18,14 @@ public class TimeSlotRepository : ITimeSlotRepository
         return await BookedTimeSlots(specialistId, date).ToListAsync();
     }
 
-    public async Task<bool> IsTakenAsync(int specialistId, DateOnly date, TimeSpan start, TimeSpan end)
+     public async Task<bool> IsTakenAsync(int specialistId, DateOnly date, TimeSpan start, TimeSpan end, int? exceptTimeSlotId = null)
     {
         // Same overlap rule as AppointmentService.Overlaps(), written out here so the database can run it.
+        // exceptTimeSlotId: the own old moment of an appointment that is rescheduled does not count as taken.
         return await BookedTimeSlots(specialistId, date)
+            .Where(t => exceptTimeSlotId == null || t.TimeSlotId != exceptTimeSlotId)
             .AnyAsync(t => t.StartTime < end && start < t.EndTime);
     }
-
     public async Task AddAsync(TimeSlot timeSlot)
     {
         _context.TimeSlots.Add(timeSlot);
