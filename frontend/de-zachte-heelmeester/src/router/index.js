@@ -2,8 +2,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 import RegisterView from '@/views/RegisterView.vue'
 import LoginView from '@/views/LoginView.vue'
 import StartView from '@/views/StartView.vue'
-//import AdminAccountsView from '@/views/AdminAccountsView.vue'
-import PatientDossierView from '@/views/PatientDossierView.vue'
+import ChooseReferralView from '@/views/ChooseReferralView.vue'
+import MakeAppointmentView from '@/views/MakeAppointmentView.vue'
 import { useAuthStore } from '@/stores/auth.js'
 import { startPageFor, hasAccess } from '@/utils/startPage.js'
 
@@ -14,11 +14,12 @@ const router = createRouter({
     { path: '/registreren', name: 'register', component: RegisterView },
     { path: '/inloggen', name: 'login', component: LoginView },
     { path: '/patient', name: 'patient-start', component: StartView, meta: { title: 'patiënt', roles: ['Patient'] } },
+    { path: '/patient/afspraak-maken', name: 'make-appointment', component: ChooseReferralView, meta: { roles: ['Patient'] } },
+    { path: '/patient/afspraak-maken/:referralId', name: 'choose-moment', component: MakeAppointmentView, meta: { roles: ['Patient'] } },
     { path: '/huisarts', name: 'general-practitioner-start', component: StartView, meta: { title: 'huisarts', roles: ['Huisarts'] } },
     { path: '/specialist', name: 'specialist-start', component: StartView, meta: { title: 'specialist', roles: ['Specialist'] } },
     { path: '/medewerker', name: 'employee-start', component: StartView, meta: { title: 'medewerker', roles: ['Medewerker'] } },
-    // { path: '/beheerder', name: 'admin-start', component: AdminAccountsView, meta: { title: 'beheerder', roles: ['Beheerder'] } },
-    { path: '/huisarts/patienten/:bsn', name: 'patient-dossier', component: PatientDossierView, /*meta: { roles: ['Huisarts'] }*/ },
+    { path: '/beheerder', name: 'admin-start', component: StartView, meta: { title: 'beheerder', roles: ['Beheerder'] } },
   ],
 })
 
