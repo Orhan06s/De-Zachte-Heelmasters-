@@ -87,7 +87,7 @@ public class AccountManagementService : IAccountManagementService
 
         await _userRepository.AddToRoleAsync(userId, newRole);
         
-        if (newRole == "specialist")
+        if (newRole == "Specialist")
         {
             var specializationText = string.Join(", ", specializations ?? []);
             var employee = await _employeeRepository.GetByUserIdAsync(userId);
