@@ -77,24 +77,26 @@ public class AccountManagementServiceTest
 
     [TestMethod]
     [TestProperty("BEH-01", "AC3")]
-    public async Task ChangeUserRoleAsync_AdminStaffToSpecialist_ReplacesOldRoleWithSpecialist()
+    public async Task ChangeUserRoleAsync_MedewerkerToSpecialist_ReplacesRoleAndCreatesEmployeeWithName()
     {
         // Arrange
-        var user = new User { Id = "user-emp-1", Email = "medewerker@ziekenhuis.nl" };
-        var existingEmployee = new Employee { EmployeeId = 5, UserId = "user-emp-1", Specialization = "AdministratiefMedewerker" };
+        var user = new User { Id = "user-emp-1", Email = "medewerker@ziekenhuis.nl", Name = "Sanne de Boer" };
 
         _mockUserRepository.Setup(r => r.GetByIdAsync("user-emp-1")).ReturnsAsync(user);
-        _mockUserRepository.Setup(r => r.GetRolesAsync("user-emp-1")).ReturnsAsync(new List<string> { "AdministratiefMedewerker" });
-        _mockEmployeeRepository.Setup(r => r.GetByUserIdAsync("user-emp-1")).ReturnsAsync(existingEmployee);
+        _mockUserRepository.Setup(r => r.GetRolesAsync("user-emp-1")).ReturnsAsync(new List<string> { "Medewerker" });
+        _mockEmployeeRepository.Setup(r => r.GetByUserIdAsync("user-emp-1")).ReturnsAsync((Employee?)null);
 
         // Act
         var errors = await _service.ChangeUserRoleAsync("user-emp-1", "Specialist", new List<string> { "Neurologie" });
 
         // Assert
         Assert.AreEqual(0, errors.Count);
-        _mockUserRepository.Verify(r => r.RemoveFromRolesAsync("user-emp-1", It.Is<IEnumerable<string>>(roles => roles.Contains("AdministratiefMedewerker"))), Times.Once);
+        _mockUserRepository.Verify(r => r.RemoveFromRolesAsync("user-emp-1", It.Is<IEnumerable<string>>(roles => roles.Contains("Medewerker"))), Times.Once);
         _mockUserRepository.Verify(r => r.AddToRoleAsync("user-emp-1", "Specialist"), Times.Once);
-        _mockEmployeeRepository.Verify(r => r.UpdateAsync(It.Is<Employee>(e => e.Specialization == "Neurologie")), Times.Once);
+        _mockEmployeeRepository.Verify(r => r.AddAsync(It.Is<Employee>(e =>
+            e.UserId == "user-emp-1" &&
+            e.Name == "Sanne de Boer" &&
+            e.Specialization.Contains("Neurologie"))), Times.Once);
     }
 
     [TestMethod]
