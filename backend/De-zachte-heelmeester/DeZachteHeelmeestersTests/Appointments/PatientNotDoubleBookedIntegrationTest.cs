@@ -4,7 +4,7 @@ namespace DeZachteHeelmeestersTests.Appointments;
 
 /// <summary>
 /// AFS-01 AC6: a patient is never at two places at the same time, also not with two different referrals.
-/// Integration test for test case TC-AFS-16.
+/// Integration tests for test cases TC-AFS-16 and TC-AFS-18.
 /// Z0001 "Consult hart" is Cardiologie and takes 3 quarters, Z0003 "Consult longen" is Longgeneeskunde and takes 2 quarters.
 /// </summary>
 [TestClass]
@@ -48,5 +48,37 @@ public class PatientNotDoubleBookedIntegrationTest
         Assert.AreEqual(HttpStatusCode.Created, touchingAfter.StatusCode, "10:45-11:15 does not overlap and should succeed.");
 
         Assert.AreEqual(2, await AppointmentTestHelpers.CountAppointmentsAsync(pulmonologist, date), "Only the two touching appointments should be saved.");
+    }
+
+    [TestMethod]
+    [TestProperty("AFS-01", "AC6")]
+    public async Task TC_AFS_18_OverlapWithOwnAppointment_IsMarkedInSlots()
+    {
+        // Arrange: the patient has a heart consult from 10:00 to 10:45 and a referral for the lungs
+        var cardiologist = await AppointmentTestHelpers.CreateSpecialistAsync("Cardiologie");
+        var pulmonologist = await AppointmentTestHelpers.CreateSpecialistAsync("Longgeneeskunde");
+        var date = AppointmentTestHelpers.MondayInFourWeeks();
+        using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
+        var heartReferral = await AppointmentTestHelpers.CreateReferralAsync(patient, "Z0001");
+        var lungReferral = await AppointmentTestHelpers.CreateReferralAsync(patient, "Z0003");
+
+        var heart = await AppointmentTestHelpers.BookAsync(patient, heartReferral, cardiologist, date, "10:00");
+        Assert.AreEqual(HttpStatusCode.Created, heart.StatusCode, "The heart consult from 10:00 to 10:45 should succeed.");
+
+        // Act: the free moments of the pulmonologist, who has nothing booked himself
+        var slots = (await AppointmentTestHelpers.GetAvailableSlotsAsync(patient, lungReferral, date))
+            .Where(s => s.SpecialistId == pulmonologist && s.Date == date)
+            .ToDictionary(s => s.StartTime);
+
+        // Assert: the moments that overlap stay in the list, but say the patient already has an appointment then
+        foreach (var overlapping in new[] { "09:45", "10:00", "10:15", "10:30" })
+        {
+            Assert.IsTrue(slots.ContainsKey(overlapping), $"{overlapping} is free at the pulmonologist and should stay in the list.");
+            Assert.IsTrue(slots[overlapping].OverlapsOwnAppointment, $"{overlapping} overlaps with 10:00-10:45 and should be marked.");
+        }
+
+        // Boundary values: these touch the heart consult but do not overlap
+        Assert.IsFalse(slots["09:30"].OverlapsOwnAppointment, "9:30-10:00 does not overlap and should not be marked.");
+        Assert.IsFalse(slots["10:45"].OverlapsOwnAppointment, "10:45-11:15 does not overlap and should not be marked.");
     }
 }

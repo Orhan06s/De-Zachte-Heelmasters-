@@ -5,7 +5,7 @@ namespace DeZachteHeelmeestersTests.Appointments;
 /// <summary>
 /// AFS-01 AC5: a patient makes one appointment per referral.
 /// A follow-up appointment is planned by the specialist (AFS-10), a new treatment needs a new referral (VWZ-03).
-/// Integration test for test case TC-AFS-14.
+/// Integration tests for test cases TC-AFS-14 and TC-AFS-17.
 /// Z0001 "Consult hart" is Cardiologie and takes 3 quarters of an hour.
 /// </summary>
 [TestClass]
@@ -41,5 +41,27 @@ public class OneAppointmentPerReferralIntegrationTest
 
         Assert.AreEqual(1, await AppointmentTestHelpers.CountAppointmentsAsync(cardiologist1, date), "Only the first appointment should be saved.");
         Assert.AreEqual(0, await AppointmentTestHelpers.CountAppointmentsAsync(cardiologist2, date), "Nothing should be saved at the other cardiologist.");
+    }
+
+    [TestMethod]
+    [TestProperty("AFS-01", "AC5")]
+    public async Task TC_AFS_17_ReferralWithAppointment_IsMarkedInList()
+    {
+        // Arrange: the patient has two referrals and books only the first one
+        var cardiologist = await AppointmentTestHelpers.CreateSpecialistAsync("Cardiologie");
+        var date = AppointmentTestHelpers.MondayInFourWeeks();
+        using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
+        var bookedReferral = await AppointmentTestHelpers.CreateReferralAsync(patient, "Z0001");
+        var freeReferral = await AppointmentTestHelpers.CreateReferralAsync(patient, "Z0001");
+
+        var booking = await AppointmentTestHelpers.BookAsync(patient, bookedReferral, cardiologist, date, "10:00");
+        Assert.AreEqual(HttpStatusCode.Created, booking.StatusCode, "The booking should succeed.");
+
+        // Act
+        var referrals = await AppointmentTestHelpers.GetReferralsAsync(patient);
+
+        // Assert: only the booked referral says it already has an appointment
+        Assert.IsTrue(referrals.Single(r => r.ReferralId == bookedReferral).HasAppointment, "The booked referral should say it already has an appointment.");
+        Assert.IsFalse(referrals.Single(r => r.ReferralId == freeReferral).HasAppointment, "The other referral has no appointment yet.");
     }
 }
