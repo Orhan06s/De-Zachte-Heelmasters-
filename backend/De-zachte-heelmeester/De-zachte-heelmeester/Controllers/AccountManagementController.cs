@@ -33,28 +33,21 @@ public class AccountManagementController : ControllerBase
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> CreateAccount([FromBody] CreateAccountRequest request)
     {
         var errors = await _accountManagementService.CreateEmployeeAccountAsync(request);
 
-        if (errors.Count == 0)
+        if (errors.Count > 0)
         {
-            return StatusCode(StatusCodes.Status201Created, new { message = "Account succesvol aangemaakt." });
+            return BadRequest(new { errors });
         }
 
-        if (errors.Any(e => e.Contains("al een account", StringComparison.OrdinalIgnoreCase)))
-        {
-            return Conflict(new { message = errors[0], errors });
-        }
-
-        return BadRequest(new { message = errors[0], errors });
+        return StatusCode(StatusCodes.Status201Created);
     }
 
     [HttpPut("role")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ChangeRole([FromBody] ChangeRoleRequest request)
     {
         var errors = await _accountManagementService.ChangeUserRoleAsync(
@@ -62,16 +55,11 @@ public class AccountManagementController : ControllerBase
             request.NewRole,
             request.Specializations);
 
-        if (errors.Count == 0)
+        if (errors.Count > 0)
         {
-            return Ok(new { message = "Rol succesvol bijgewerkt." });
+            return BadRequest(new { errors });
         }
 
-        if (errors.Any(e => e.Contains("niet gevonden", StringComparison.OrdinalIgnoreCase)))
-        {
-            return NotFound(new { message = errors[0], errors });
-        }
-
-        return BadRequest(new { message = errors[0], errors });
+        return Ok();
     }
 }

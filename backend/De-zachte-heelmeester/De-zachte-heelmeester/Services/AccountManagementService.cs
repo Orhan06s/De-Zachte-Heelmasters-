@@ -16,31 +16,33 @@ public class AccountManagementService : IAccountManagementService
         _employeeRepository = employeeRepository;
     }
 
-    public async Task<List<string>> CreateEmployeeAccountAsync(CreateAccountRequest request)
+    public async Task<List<AccountError>> CreateEmployeeAccountAsync(CreateAccountRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Email) || !new EmailAddressAttribute().IsValid(request.Email))
         {
-            return new List<string> { "Vul een geldig e-mailadres in." };
+            return [new AccountError("email", "Vul een geldig e-mailadres in.")];
         }
 
         var passwordErrors = PasswordPolicy.Validate(request.Password);
         if (passwordErrors.Count > 0)
         {
-            return passwordErrors;
+            return passwordErrors.Select(message => new AccountError("password", message)).ToList();
         }
 
         var existingUser = await _userRepository.GetByEmailAsync(request.Email);
         if (existingUser != null)
         {
-            return new List<string> { "Er is al een account met dit e-mailadres." };
+            return [new AccountError("email", "Er is al een account met dit e-mailadres.")];
         }
 
         var userId = await _userRepository.CreateStaffAccountAsync(request.Name, request.Email, request.Password, request.Role);
         if (userId == null)
         {
-            return new List<string> { "Account aanmaken is mislukt." };
+            return [new AccountError("email", "Account aanmaken is mislukt.")];
         }
-        
+
+        // Only a specialist gets an Employee, for his specialisms and agenda.
+        // A huisarts and a medewerker only have an account with a role.
         if (request.Role == "Specialist")
         {
             await _employeeRepository.AddAsync(new Employee
@@ -51,15 +53,15 @@ public class AccountManagementService : IAccountManagementService
             });
         }
 
-        return new List<string>();
+        return [];
     }
 
-    public async Task<List<string>> ChangeUserRoleAsync(string userId, string newRole, List<string>? specializations = null)
+    public async Task<List<AccountError>> ChangeUserRoleAsync(string userId, string newRole, List<string>? specializations = null)
     {
         var user = await _userRepository.GetByIdAsync(userId);
         if (user == null)
         {
-            return new List<string> { "Gebruiker niet gevonden." };
+            return [new AccountError("userId", "Gebruiker niet gevonden.")];
         }
 
         var currentRoles = await _userRepository.GetRolesAsync(userId);
@@ -97,7 +99,7 @@ public class AccountManagementService : IAccountManagementService
             await _employeeRepository.UpdateAsync(employee);
         }
 
-        return new List<string>();
+        return [];
     }
 
     public Task<List<UserRoleOverview>> GetAllUsersAsync()

@@ -4,7 +4,7 @@ namespace De_zachte_heelmeester.Services;
 
 public interface IAccountManagementService
 {
-    Task<List<string>> CreateEmployeeAccountAsync(CreateAccountRequest request);
-    Task<List<string>> ChangeUserRoleAsync(string userId, string newRole, List<string>? specializations = null);
+    Task<List<AccountError>> CreateEmployeeAccountAsync(CreateAccountRequest request);
+    Task<List<AccountError>> ChangeUserRoleAsync(string userId, string newRole, List<string>? specializations = null);
     Task<List<UserRoleOverview>> GetAllUsersAsync();
 }
