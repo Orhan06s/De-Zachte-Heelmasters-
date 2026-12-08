@@ -1,0 +1,45 @@
+using System.Net;
+
+namespace DeZachteHeelmeestersTests.Appointments;
+
+/// <summary>
+/// AFS-01 AC5: a patient makes one appointment per referral.
+/// A follow-up appointment is planned by the specialist (AFS-10), a new treatment needs a new referral (VWZ-03).
+/// Integration test for test case TC-AFS-14.
+/// Z0001 "Consult hart" is Cardiologie and takes 3 quarters of an hour.
+/// </summary>
+[TestClass]
+public class OneAppointmentPerReferralIntegrationTest
+{
+    // Text shown to the patient, so it stays in Dutch.
+    private const string ReferralAlreadyUsedMessage = "Voor deze doorverwijzing heb je al een afspraak.";
+
+    [TestMethod]
+    [TestProperty("AFS-01", "AC5")]
+    public async Task TC_AFS_14_ReferralWithAppointment_SecondBookingIsRefused()
+    {
+        // Arrange: two cardiologists, the patient already booked his referral at the first one
+        var cardiologist1 = await AppointmentTestHelpers.CreateSpecialistAsync("Cardiologie");
+        var cardiologist2 = await AppointmentTestHelpers.CreateSpecialistAsync("Cardiologie");
+        var date = AppointmentTestHelpers.MondayInFourWeeks();
+        using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
+        var referralId = await AppointmentTestHelpers.CreateReferralAsync(patient, "Z0001");
+
+        var first = await AppointmentTestHelpers.BookAsync(patient, referralId, cardiologist1, date, "10:00");
+        Assert.AreEqual(HttpStatusCode.Created, first.StatusCode, "The first booking should succeed.");
+
+        // Act: the same moment at the other cardiologist, and another moment at the same cardiologist
+        var sameTimeOtherSpecialist = await AppointmentTestHelpers.BookAsync(patient, referralId, cardiologist2, date, "10:00");
+        var otherTimeSameSpecialist = await AppointmentTestHelpers.BookAsync(patient, referralId, cardiologist1, date, "13:00");
+
+        // Assert: both are refused with the message and only the first appointment is saved
+        Assert.AreEqual(HttpStatusCode.Conflict, sameTimeOtherSpecialist.StatusCode, "Same referral at the other cardiologist should be refused (409).");
+        Assert.AreEqual(ReferralAlreadyUsedMessage, await AppointmentTestHelpers.ReadErrorMessageAsync(sameTimeOtherSpecialist));
+
+        Assert.AreEqual(HttpStatusCode.Conflict, otherTimeSameSpecialist.StatusCode, "Same referral at another time should be refused (409).");
+        Assert.AreEqual(ReferralAlreadyUsedMessage, await AppointmentTestHelpers.ReadErrorMessageAsync(otherTimeSameSpecialist));
+
+        Assert.AreEqual(1, await AppointmentTestHelpers.CountAppointmentsAsync(cardiologist1, date), "Only the first appointment should be saved.");
+        Assert.AreEqual(0, await AppointmentTestHelpers.CountAppointmentsAsync(cardiologist2, date), "Nothing should be saved at the other cardiologist.");
+    }
+}
