@@ -4,7 +4,7 @@ namespace DeZachteHeelmeestersTests.Appointments;
 
 /// <summary>
 /// AFS-01 AC6: a patient is never at two places at the same time, also not with two different referrals.
-/// Integration tests for test cases TC-AFS-16 and TC-AFS-18.
+/// Integration tests for test cases TC-AFS-15 and TC-AFS-16.
 /// Z0001 "Consult hart" is Cardiologie and takes 3 quarters, Z0003 "Consult longen" is Longgeneeskunde and takes 2 quarters.
 /// </summary>
 [TestClass]
@@ -52,7 +52,7 @@ public class PatientNotDoubleBookedIntegrationTest
 
     [TestMethod]
     [TestProperty("AFS-01", "AC6")]
-    public async Task TC_AFS_18_OverlapWithOwnAppointment_IsMarkedInSlots()
+    public async Task TC_AFS_15_OverlapWithOwnAppointment_IsMarkedInSlots()
     {
         // Arrange: the patient has a heart consult from 10:00 to 10:45 and a referral for the lungs
         var cardiologist = await AppointmentTestHelpers.CreateSpecialistAsync("Cardiologie");
