@@ -96,7 +96,7 @@ public class AccountManagementService : IAccountManagementService
             await _employeeRepository.AddAsync(new Employee
             {
                 UserId = userId,
-                Name = user.Email ?? string.Empty,
+                Name = user.Name ?? user.Email ?? string.Empty,
                 Specialization = specText
             });
         }
