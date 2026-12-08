@@ -140,4 +140,28 @@ public class AccountManagementServiceTest
         _mockUserRepository.Verify(r => r.AddToRoleAsync("user-pat-1", "Specialist"), Times.Once);
         _mockEmployeeRepository.Verify(r => r.AddAsync(It.Is<Employee>(e => e.UserId == "user-pat-1")), Times.Once);
     }
+    
+    [TestMethod]
+    [TestProperty("BEH-01", "Rol")]
+    [DataRow("Beheerder")]
+    [DataRow("Patient")]
+    [DataRow("")]
+    public async Task CreateEmployeeAccountAsync_RoleNotAllowed_ReturnsRoleErrorAndCreatesNothing(string role)
+    {
+        // Arrange
+        var request = new CreateAccountRequest
+        {
+            Name = "Dr. Bakker",
+            Email = "nieuw@ziekenhuis.nl",
+            Password = "!Test2026",
+            Role = role
+        };
+
+        // Act
+        var errors = await _service.CreateEmployeeAccountAsync(request);
+
+        // Assert
+        Assert.IsTrue(errors.Any(e => e.Field == "role"));
+        _mockUserRepository.Verify(r => r.CreateStaffAccountAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
 }
