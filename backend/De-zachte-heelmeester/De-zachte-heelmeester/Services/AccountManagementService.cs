@@ -63,13 +63,14 @@ public class AccountManagementService : IAccountManagementService
         return [];
     }
 
-    public async Task<List<AccountError>> ChangeUserRoleAsync(string userId, string newRole, List<string>? specializations = null)
+    public async Task<List<AccountError>> ChangeUserRoleAsync(string userId, string newRole,
+        List<string>? specializations = null)
     {
         if (!AssignableRoles.Contains(newRole))
         {
             return [new AccountError("role", "Kies een rol: huisarts, specialist of administratief medewerker.")];
         }
-        
+
         var user = await _userRepository.GetByIdAsync(userId);
         if (user == null)
         {
@@ -77,7 +78,7 @@ public class AccountManagementService : IAccountManagementService
         }
 
         var currentRoles = await _userRepository.GetRolesAsync(userId);
-        
+
         var rolesToRemove = currentRoles.Where(role => AssignableRoles.Contains(role)).ToList();
         if (rolesToRemove.Count > 0)
         {
@@ -85,25 +86,26 @@ public class AccountManagementService : IAccountManagementService
         }
 
         await _userRepository.AddToRoleAsync(userId, newRole);
-
-        var employee = await _employeeRepository.GetByUserIdAsync(userId);
-        var specText = (specializations != null && specializations.Count > 0)
-            ? string.Join(", ", specializations)
-            : newRole;
-
-        if (employee == null)
+        
+        if (newRole == "specialist")
         {
-            await _employeeRepository.AddAsync(new Employee
+            var specializationText = string.Join(", ", specializations ?? []);
+            var employee = await _employeeRepository.GetByUserIdAsync(userId);
+
+            if (employee == null)
             {
-                UserId = userId,
-                Name = user.Name ?? user.Email ?? string.Empty,
-                Specialization = specText
-            });
-        }
-        else
-        {
-            employee.Specialization = specText;
-            await _employeeRepository.UpdateAsync(employee);
+                await _employeeRepository.AddAsync(new Employee
+                {
+                    UserId = userId,
+                    Name = user.Name ?? user.Email ?? string.Empty,
+                    Specialization = specializationText
+                });
+            }
+            else
+            {
+                employee.Specialization = specializationText;
+                await _employeeRepository.UpdateAsync(employee);
+            }
         }
 
         return [];
