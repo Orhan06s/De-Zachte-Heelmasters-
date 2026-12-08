@@ -162,7 +162,7 @@ async function saveAppointment() {
             <template v-else>
               <div class="panel-heading">
                 <h2 class="day-title">{{ formatDay(selectedDate) }}</h2>
-                <p>U kunt kiezen uit de volgende tijden voor deze datum.</p>
+                <p>Je kunt kiezen uit de volgende tijden voor deze datum.</p>
               </div>
 
               <div v-if="ownAppointments.length > 0" class="own-notice" role="note">
