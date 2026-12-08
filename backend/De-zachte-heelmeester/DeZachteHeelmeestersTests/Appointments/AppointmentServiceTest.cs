@@ -38,6 +38,12 @@ public class AppointmentServiceTest
         _mockTimeSlotRepository.Setup(r => r.GetBookedAsync(It.IsAny<int>(), It.IsAny<DateOnly>()))
             .ReturnsAsync(new List<TimeSlot>());
 
+        // The patient has no appointments yet
+        _mockTimeSlotRepository.Setup(r => r.GetBookedByPatientAsync(It.IsAny<string>(), It.IsAny<DateOnly>(), It.IsAny<DateOnly>()))
+            .ReturnsAsync(new List<TimeSlot>());
+        _mockReferralRepository.Setup(r => r.GetActiveAppointmentsAsync(It.IsAny<string>()))
+            .ReturnsAsync(new List<Appointment>());
+
         // The lock just runs the work, there is no database in a unit test
         _mockTimeSlotRepository
             .Setup(r => r.RunWithPlanningLockAsync(It.IsAny<int>(), It.IsAny<Func<Task<BookingResult>>>()))

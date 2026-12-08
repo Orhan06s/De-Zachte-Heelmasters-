@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useAppointmentStore } from '@/stores/appointments.js'
 import ErrorSummary from '@/components/ErrorSummary.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import { referralToOpenDirectly, formatPlannedAppointment } from '@/utils/appointmentSlots.js'
 
 const store = useAppointmentStore()
 const router = useRouter()
@@ -12,8 +13,9 @@ onMounted(async () => {
   await store.fetchReferrals()
 
   // With one referral the patient does not have to choose, he goes straight to the calendar
-  if (store.referrals.length === 1) {
-    router.replace({ name: 'choose-moment', params: { referralId: store.referrals[0].referralId } })
+  const referralId = referralToOpenDirectly(store.referrals)
+  if (referralId !== null) {
+    router.replace({ name: 'choose-moment', params: { referralId } })
   }
 })
 </script>
@@ -33,7 +35,21 @@ onMounted(async () => {
 
       <ul v-else class="referrals">
         <li v-for="referral in store.referrals" :key="referral.referralId">
-          <RouterLink :to="{ name: 'choose-moment', params: { referralId: referral.referralId } }" class="referral">
+          <!-- AFS-01 AC5: one appointment per referral, so a referral with an appointment cannot be chosen -->
+          <div v-if="referral.hasAppointment" class="referral used">
+            <span class="app-icon-box"><AppIcon name="file-text" /></span>
+            <span class="referral-text">
+              <span class="referral-title">{{ referral.careCode }} {{ referral.description }}</span>
+              <span v-if="referral.plannedAppointment" class="planned">
+                <AppIcon name="calendar" :size="16" />
+                Afspraak gepland: {{ formatPlannedAppointment(referral.plannedAppointment) }}
+              </span>
+            </span>
+            <span class="app-chip">{{ referral.specialization }}</span>
+            <span class="app-chip planned-chip"><AppIcon name="check" :size="14" /> Afspraak gepland</span>
+          </div>
+          <RouterLink
+            v-else :to="{ name: 'choose-moment', params: { referralId: referral.referralId } }" class="referral">
             <span class="app-icon-box"><AppIcon name="file-text" /></span>
             <span class="referral-text">
               <span class="referral-title">{{ referral.careCode }} {{ referral.description }}</span>
@@ -86,6 +102,26 @@ h2 {
 
 .referral:hover {
   border-color: var(--primary);
+}
+
+.referral.used {
+  border-color: var(--soft);
+  background: var(--soft);
+}
+
+.planned {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.planned-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--surface);
 }
 
 .referral-text {

@@ -64,4 +64,34 @@ public class TimeSlotRepository : ITimeSlotRepository
             t.Date == day &&
             t.Appointments.Any(a => a.Status != AppointmentStatus.Cancelled));
     }
+
+    /// <summary>
+    /// AFS-01 AC6: true when the patient already has an appointment that is not cancelled and overlaps this moment,
+    /// at any specialist. Same overlap rule as IsTakenAsync(): touching is not overlapping.
+    /// </summary>
+    public async Task<bool> PatientHasOverlapAsync(string patientBsn, DateOnly date, TimeSpan start, TimeSpan end)
+    {
+        var day = date.ToDateTime(TimeOnly.MinValue);
+
+        return await _context.Appointments.AnyAsync(a =>
+            a.PatientBSN == patientBsn &&
+            a.Status != AppointmentStatus.Cancelled &&
+            a.TimeSlot.Date == day &&
+            a.TimeSlot.StartTime < end && start < a.TimeSlot.EndTime);
+    }
+
+    /// <summary>
+    /// AFS-01 AC6: the moments in this period where the patient already has an appointment that is not cancelled,
+    /// at any specialist. Used to mark the free moments that overlap with them.
+    /// </summary>
+    public async Task<List<TimeSlot>> GetBookedByPatientAsync(string patientBsn, DateOnly firstDay, DateOnly lastDay)
+    {
+        var from = firstDay.ToDateTime(TimeOnly.MinValue);
+        var to = lastDay.ToDateTime(TimeOnly.MinValue);
+
+        return await _context.TimeSlots
+            .Where(t => t.Date >= from && t.Date <= to &&
+                t.Appointments.Any(a => a.PatientBSN == patientBsn && a.Status != AppointmentStatus.Cancelled))
+            .ToListAsync();
+    }
 }
