@@ -37,13 +37,14 @@ public class ReferralRepository : IReferralRepository
             .AnyAsync(a => a.ReferralId == referralId && a.Status != AppointmentStatus.Cancelled);
     }
 
-    // AFS-01 AC5: the referrals of the patient that already have an appointment, with the same rule as HasActiveAppointmentAsync().
-    public async Task<List<int>> GetIdsWithActiveAppointmentAsync(string bsn)
+    // AFS-01 AC5: the appointments of the patient that are not cancelled, with the same rule as HasActiveAppointmentAsync().
+    // The time slot and the specialist are loaded as well, so the patient sees when and where the appointment is.
+    public async Task<List<Appointment>> GetActiveAppointmentsAsync(string bsn)
     {
         return await _context.Appointments
+            .Include(a => a.TimeSlot)
+            .ThenInclude(t => t.Employee)
             .Where(a => a.PatientBSN == bsn && a.Status != AppointmentStatus.Cancelled)
-            .Select(a => a.ReferralId)
-            .Distinct()
             .ToListAsync();
     }
 }

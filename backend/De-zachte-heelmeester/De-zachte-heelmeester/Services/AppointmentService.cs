@@ -41,17 +41,29 @@ public class AppointmentService : IAppointmentService
         }
 
         var referrals = await _referralRepository.GetByPatientBsnAsync(patient.BSN);
-        var withAppointment = await _referralRepository.GetIdsWithActiveAppointmentAsync(patient.BSN);
+        var appointments = await _referralRepository.GetActiveAppointmentsAsync(patient.BSN);
         return referrals
-            .Select(r => new ReferralResponse(
-                r.ReferralId,
-                r.CareCode,
-                r.CareTreatment.Description,
-                r.CareTreatment.Specialization,
-                r.CareTreatment.DurationQuarters * 15,
-                withAppointment.Contains(r.ReferralId)))
+            .Select(r =>
+            {
+                var appointment = appointments.FirstOrDefault(a => a.ReferralId == r.ReferralId);
+                return new ReferralResponse(
+                    r.ReferralId,
+                    r.CareCode,
+                    r.CareTreatment.Description,
+                    r.CareTreatment.Specialization,
+                    r.CareTreatment.DurationQuarters * 15,
+                    appointment != null,
+                    appointment == null ? null : ToPlannedAppointment(appointment));
+            })
             .ToList();
     }
+
+    // AFS-01 AC5: when and where the appointment of a referral is, so the patient sees it in the list.
+    private static PlannedAppointmentResponse ToPlannedAppointment(Appointment appointment) =>
+        new(DateOnly.FromDateTime(appointment.TimeSlot.Date),
+            Format(appointment.TimeSlot.StartTime),
+            Format(appointment.TimeSlot.EndTime),
+            appointment.TimeSlot.Employee.Name);
 
     /// <summary>
     /// Returns the free moments for the referral of the logged-in patient, from the given date (today when empty)
