@@ -165,5 +165,20 @@ namespace De_zachte_heelmeester.Data
             var at = emailBase.IndexOf('@');
             return $"{emailBase[..at]}+{name}{emailBase[at..]}";
         }
+        
+        /// <summary>
+        /// True for a test account made by TestEmail, like zachteheelmeester+patient@gmail.com.
+        /// </summary>
+        public static bool IsTestEmail(string email, string? emailBase)
+        {
+            if (string.IsNullOrEmpty(emailBase) || !emailBase.Contains('@'))
+            {
+                return false;
+            }
+
+            var at = emailBase.IndexOf('@');
+            return email.StartsWith(emailBase[..at] + "+", StringComparison.OrdinalIgnoreCase)
+                && email.EndsWith(emailBase[at..], StringComparison.OrdinalIgnoreCase);
+        }
     }
 }
