@@ -7,6 +7,8 @@ namespace De_zachte_heelmeester.Services;
 
 public class AccountManagementService : IAccountManagementService
 {
+    public static readonly string[] AssignableRoles = ["Huisarts", "Specialist", "Medewerker"];
+    
     private readonly IUserRepository _userRepository;
     private readonly IEmployeeRepository _employeeRepository;
 
@@ -16,13 +18,11 @@ public class AccountManagementService : IAccountManagementService
         _employeeRepository = employeeRepository;
     }
 
-    public static readonly string[] AssignableRoles = ["Huisarts", "Specialist", "Medewerker"];
-
     public async Task<List<AccountError>> CreateEmployeeAccountAsync(CreateAccountRequest request)
     {
         if (!AssignableRoles.Contains(request.Role))
         {
-            return [new AccountError("role", "Kies een rol: huisarts, specialist of medewerker.")];
+            return [new AccountError("role", "Kies een rol: huisarts, specialist of administratief medewerker.")];
         }
         
         if (string.IsNullOrWhiteSpace(request.Email) || !new EmailAddressAttribute().IsValid(request.Email))
@@ -65,6 +65,11 @@ public class AccountManagementService : IAccountManagementService
 
     public async Task<List<AccountError>> ChangeUserRoleAsync(string userId, string newRole, List<string>? specializations = null)
     {
+        if (!AssignableRoles.Contains(newRole))
+        {
+            return [new AccountError("role", "Kies een rol: huisarts, specialist of administratief medewerker.")];
+        }
+        
         var user = await _userRepository.GetByIdAsync(userId);
         if (user == null)
         {
