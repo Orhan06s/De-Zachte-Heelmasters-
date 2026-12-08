@@ -140,6 +140,27 @@ public class AccountManagementServiceTest
     }
     
     [TestMethod]
+    [TestProperty("BEH-01", "AC3")]
+    public async Task ChangeUserRoleAsync_SpecialistToMedewerker_ClearsSpecializations()
+    {
+        // Arrange
+        var user = new User { Id = "user-spec-1", Email = "cardioloog@ziekenhuis.nl", Name = "Dr. De Vries" };
+        var employee = new Employee { EmployeeId = 7, UserId = "user-spec-1", Name = "Dr. De Vries", Specialization = "Cardiologie" };
+
+        _mockUserRepository.Setup(r => r.GetByIdAsync("user-spec-1")).ReturnsAsync(user);
+        _mockUserRepository.Setup(r => r.GetRolesAsync("user-spec-1")).ReturnsAsync(new List<string> { "Specialist" });
+        _mockEmployeeRepository.Setup(r => r.GetByUserIdAsync("user-spec-1")).ReturnsAsync(employee);
+
+        // Act
+        var errors = await _service.ChangeUserRoleAsync("user-spec-1", "Medewerker", new List<string>());
+
+        // Assert
+        Assert.AreEqual(0, errors.Count);
+        _mockEmployeeRepository.Verify(r => r.UpdateAsync(It.Is<Employee>(e => e.Specialization == "")), Times.Once);
+        _mockEmployeeRepository.Verify(r => r.AddAsync(It.IsAny<Employee>()), Times.Never);
+    }
+    
+    [TestMethod]
     [TestProperty("BEH-01", "Rol")]
     [DataRow("Beheerder")]
     [DataRow("Patient")]

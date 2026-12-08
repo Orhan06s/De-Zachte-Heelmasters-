@@ -107,6 +107,15 @@ public class AccountManagementService : IAccountManagementService
                 await _employeeRepository.UpdateAsync(employee);
             }
         }
+        else
+        {
+            var employee = await _employeeRepository.GetByUserIdAsync(userId);
+            if (employee != null)
+            {
+                employee.Specialization = "";
+                await _employeeRepository.UpdateAsync(employee);
+            }
+        }
 
         return [];
     }
