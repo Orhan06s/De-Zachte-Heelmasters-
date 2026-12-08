@@ -13,6 +13,8 @@ import {
   splitByPartOfDay,
   timeLabel,
   referralToOpenDirectly,
+  formatPlannedAppointment,
+  ownAppointmentsOn,
 } from '@/utils/appointmentSlots.js'
 
 describe('toIsoDate', () => {
@@ -212,5 +214,49 @@ describe('referralToOpenDirectly', () => {
 
   it('with more referrals the patient chooses himself', () => {
     expect(referralToOpenDirectly([{ referralId: 7, hasAppointment: false }, { referralId: 8, hasAppointment: false }])).toBeNull()
+  })
+})
+
+// AFS-01 AC5: the patient sees when the appointment of a referral is planned
+describe('formatPlannedAppointment', () => {
+  it('shows the day, the time and the specialist', () => {
+    const planned = { date: '2026-12-14', startTime: '10:00', endTime: '10:45', specialistName: 'Test Cardioloog' }
+    expect(formatPlannedAppointment(planned)).toBe('maandag 14 december, 10:00 tot 10:45 bij Test Cardioloog')
+  })
+})
+
+// AFS-01 AC6: above the times the patient sees which appointment he already has on that day
+describe('ownAppointmentsOn', () => {
+  const referrals = [
+    { careCode: 'Z0008', description: 'Operatie hart', hasAppointment: false, plannedAppointment: null },
+    {
+      careCode: 'Z0003',
+      description: 'Consult longen',
+      hasAppointment: true,
+      plannedAppointment: { date: '2026-12-14', startTime: '14:00', endTime: '14:30', specialistName: 'B' },
+    },
+    {
+      careCode: 'Z0001',
+      description: 'Consult hart',
+      hasAppointment: true,
+      plannedAppointment: { date: '2026-12-14', startTime: '10:00', endTime: '10:45', specialistName: 'A' },
+    },
+    {
+      careCode: 'Z0002',
+      description: 'Controle hart',
+      hasAppointment: true,
+      plannedAppointment: { date: '2026-12-15', startTime: '09:00', endTime: '09:30', specialistName: 'A' },
+    },
+  ]
+
+  it('gives the appointments of that day in order of time', () => {
+    expect(ownAppointmentsOn(referrals, '2026-12-14')).toEqual([
+      { startTime: '10:00', endTime: '10:45', title: 'Z0001 Consult hart' },
+      { startTime: '14:00', endTime: '14:30', title: 'Z0003 Consult longen' },
+    ])
+  })
+
+  it('a day without an own appointment gives nothing', () => {
+    expect(ownAppointmentsOn(referrals, '2026-12-16')).toEqual([])
   })
 })
