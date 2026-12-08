@@ -54,14 +54,24 @@ public class OneAppointmentPerReferralIntegrationTest
         var bookedReferral = await AppointmentTestHelpers.CreateReferralAsync(patient, "Z0001");
         var freeReferral = await AppointmentTestHelpers.CreateReferralAsync(patient, "Z0001");
 
+        var slots = await AppointmentTestHelpers.GetAvailableSlotsAsync(patient, bookedReferral, date);
+        var specialistName = slots.First(s => s.SpecialistId == cardiologist).SpecialistName;
+
         var booking = await AppointmentTestHelpers.BookAsync(patient, bookedReferral, cardiologist, date, "10:00");
         Assert.AreEqual(HttpStatusCode.Created, booking.StatusCode, "The booking should succeed.");
 
         // Act
         var referrals = await AppointmentTestHelpers.GetReferralsAsync(patient);
+        var booked = referrals.Single(r => r.ReferralId == bookedReferral);
+        var free = referrals.Single(r => r.ReferralId == freeReferral);
 
         // Assert: only the booked referral says it already has an appointment
-        Assert.IsTrue(referrals.Single(r => r.ReferralId == bookedReferral).HasAppointment, "The booked referral should say it already has an appointment.");
-        Assert.IsFalse(referrals.Single(r => r.ReferralId == freeReferral).HasAppointment, "The other referral has no appointment yet.");
+        Assert.IsTrue(booked.HasAppointment, "The booked referral should say it already has an appointment.");
+        Assert.IsFalse(free.HasAppointment, "The other referral has no appointment yet.");
+
+        // The patient also sees when the appointment is and at which specialist
+        Assert.AreEqual(new PlannedAppointmentItem(date, "10:00", "10:45", specialistName), booked.PlannedAppointment,
+            "The booked referral should show the day, the time and the specialist of the appointment.");
+        Assert.IsNull(free.PlannedAppointment, "The other referral has no planned appointment.");
     }
 }
