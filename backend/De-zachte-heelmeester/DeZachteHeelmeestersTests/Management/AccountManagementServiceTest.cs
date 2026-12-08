@@ -62,14 +62,13 @@ public class AccountManagementServiceTest
         };
 
         _mockUserRepository.Setup(r => r.GetByEmailAsync(request.Email)).ReturnsAsync((User?)null);
-        _mockUserRepository.Setup(r => r.CreateAsync(request.Email, request.Password)).ReturnsAsync("user-spec-1");
+        _mockUserRepository.Setup(r => r.CreateStaffAccountAsync(request.Name, request.Email, request.Password, "Specialist")).ReturnsAsync("user-spec-1");
 
         // Act
         var errors = await _service.CreateEmployeeAccountAsync(request);
 
         // Assert
         Assert.AreEqual(0, errors.Count);
-        _mockUserRepository.Verify(r => r.AddToRoleAsync("user-spec-1", "Specialist"), Times.Once);
         _mockEmployeeRepository.Verify(r => r.AddAsync(It.Is<Employee>(e =>
             e.UserId == "user-spec-1" &&
             e.Specialization.Contains("Cardiologie") &&
@@ -118,7 +117,7 @@ public class AccountManagementServiceTest
 
         // Assert
         Assert.IsTrue(errors.Count > 0);
-        _mockUserRepository.Verify(r => r.CreateAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        _mockUserRepository.Verify(r => r.CreateStaffAccountAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 
     [TestMethod]

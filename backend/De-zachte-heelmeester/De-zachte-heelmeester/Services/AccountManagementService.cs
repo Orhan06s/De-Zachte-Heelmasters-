@@ -35,24 +35,21 @@ public class AccountManagementService : IAccountManagementService
             return new List<string> { "Er is al een account met dit e-mailadres." };
         }
 
-        var userId = await _userRepository.CreateAsync(request.Email, request.Password);
+        var userId = await _userRepository.CreateStaffAccountAsync(request.Name, request.Email, request.Password, request.Role);
         if (userId == null)
         {
             return new List<string> { "Account aanmaken is mislukt." };
         }
-
-        await _userRepository.AddToRoleAsync(userId, request.Role);
-
-        var specializationText = request.Specializations.Count > 0
-            ? string.Join(", ", request.Specializations)
-            : request.Role;
-
-        await _employeeRepository.AddAsync(new Employee
+        
+        if (request.Role == "Specialist")
         {
-            UserId = userId,
-            Name = request.Name,
-            Specialization = specializationText
-        });
+            await _employeeRepository.AddAsync(new Employee
+            {
+                UserId = userId,
+                Name = request.Name,
+                Specialization = string.Join(", ", request.Specializations)
+            });
+        }
 
         return new List<string>();
     }
