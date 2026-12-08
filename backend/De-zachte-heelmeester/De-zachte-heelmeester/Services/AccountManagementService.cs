@@ -16,8 +16,15 @@ public class AccountManagementService : IAccountManagementService
         _employeeRepository = employeeRepository;
     }
 
+    public static readonly string[] AssignableRoles = ["Huisarts", "Specialist", "Medewerker"];
+
     public async Task<List<AccountError>> CreateEmployeeAccountAsync(CreateAccountRequest request)
     {
+        if (!AssignableRoles.Contains(request.Role))
+        {
+            return [new AccountError("role", "Kies een rol: huisarts, specialist of medewerker.")];
+        }
+        
         if (string.IsNullOrWhiteSpace(request.Email) || !new EmailAddressAttribute().IsValid(request.Email))
         {
             return [new AccountError("email", "Vul een geldig e-mailadres in.")];
