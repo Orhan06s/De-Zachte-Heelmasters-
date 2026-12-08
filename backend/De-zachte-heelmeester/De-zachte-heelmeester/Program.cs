@@ -87,6 +87,7 @@ namespace De_zachte_heelmeester
             builder.Services.AddScoped<IAppointmentService, AppointmentService>();
             builder.Services.Configure<LoginOptions>(builder.Configuration.GetSection("Login"));
             builder.Services.AddScoped<IPlanningService, PlanningService>();
+            builder.Services.AddScoped<IAccountManagementService, AccountManagementService>();
 
             builder.Services.AddCors(options =>
             {

@@ -26,4 +26,16 @@ public class EmployeeRepository : IEmployeeRepository
         return await _context.Employees
             .FirstOrDefaultAsync(e => e.UserId == userId);
     }
+    
+    public async Task AddAsync(Employee employee)
+    {
+        _context.Employees.Add(employee);
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task UpdateAsync(Employee employee)
+    {
+        _context.Employees.Update(employee);
+        await _context.SaveChangesAsync();
+    }
 }

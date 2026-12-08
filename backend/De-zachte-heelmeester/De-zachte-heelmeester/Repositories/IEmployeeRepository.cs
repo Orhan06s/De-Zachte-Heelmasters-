@@ -6,4 +6,6 @@ public interface IEmployeeRepository
 {
     Task<List<Employee>> GetBySpecializationAsync(string specialization);
     Task<Employee?> GetByUserIdAsync(string userId);
+    Task AddAsync(Employee employee);
+    Task UpdateAsync(Employee employee);
 }
