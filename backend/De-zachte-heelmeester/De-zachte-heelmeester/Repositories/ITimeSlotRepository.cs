@@ -8,4 +8,5 @@ public interface ITimeSlotRepository
     Task<bool> IsTakenAsync(int specialistId, DateOnly date, TimeSpan start, TimeSpan end);
     Task AddAsync(TimeSlot timeSlot);
     Task<T> RunWithPlanningLockAsync<T>(int specialistId, Func<Task<T>> work);
+    Task<bool> PatientHasOverlapAsync(string patientBsn, DateOnly date, TimeSpan start, TimeSpan end);
 }

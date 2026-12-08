@@ -106,7 +106,8 @@ public class AppointmentService : IAppointmentService
     /// Books an appointment for the referral of the logged-in patient. The duration comes from the care code of the referral.
     /// Returns ReferralNotFound when the patient has no referral with this id,
     /// ReferralAlreadyUsed when the referral already has an appointment that is not cancelled,
-    /// and SlotNotAvailable when the moment overlaps an appointment that is already booked.
+    /// SlotNotAvailable when the moment overlaps an appointment that is already booked,
+    /// and PatientAlreadyBooked when the patient already has an appointment at that moment.
     /// </summary>
     public async Task<BookingResult> BookAsync(string userId, BookAppointmentRequest request)
     {
@@ -143,6 +144,12 @@ public class AppointmentService : IAppointmentService
             if (await _timeSlotRepository.IsTakenAsync(request.SpecialistId, request.Date, start, end))
             {
                 return BookingResult.SlotNotAvailable;
+            }
+
+            // AFS-01 AC6: the patient cannot be at two places at the same time, also not with another referral.
+            if (await _timeSlotRepository.PatientHasOverlapAsync(referral.PatientBSN, request.Date, start, end))
+            {
+                return BookingResult.PatientAlreadyBooked;
             }
 
             var timeSlot = new TimeSlot
