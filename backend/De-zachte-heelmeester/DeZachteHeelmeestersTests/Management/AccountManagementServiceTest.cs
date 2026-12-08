@@ -119,6 +119,27 @@ public class AccountManagementServiceTest
     }
     
     [TestMethod]
+    [TestProperty("BEH-01", "AC3")]
+    [DataRow("Huisarts")]
+    [DataRow("Medewerker")]
+    public async Task ChangeUserRoleAsync_ToHuisartsOrMedewerker_CreatesNoEmployee(string newRole)
+    {
+        // Arrange
+        var user = new User { Id = "user-1", Email = "jan@ziekenhuis.nl", Name = "Jan de Wit" };
+        _mockUserRepository.Setup(r => r.GetByIdAsync("user-1")).ReturnsAsync(user);
+        _mockUserRepository.Setup(r => r.GetRolesAsync("user-1")).ReturnsAsync(new List<string> { "Patient" });
+        _mockEmployeeRepository.Setup(r => r.GetByUserIdAsync("user-1")).ReturnsAsync((Employee?)null);
+
+        // Act
+        var errors = await _service.ChangeUserRoleAsync("user-1", newRole, new List<string>());
+
+        // Assert
+        Assert.AreEqual(0, errors.Count);
+        _mockUserRepository.Verify(r => r.AddToRoleAsync("user-1", newRole), Times.Once);
+        _mockEmployeeRepository.Verify(r => r.AddAsync(It.IsAny<Employee>()), Times.Never);
+    }
+    
+    [TestMethod]
     [TestProperty("BEH-01", "Rol")]
     [DataRow("Beheerder")]
     [DataRow("Patient")]
