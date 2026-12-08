@@ -5,8 +5,10 @@ import StartView from '@/views/StartView.vue'
 import ChooseReferralView from '@/views/ChooseReferralView.vue'
 import MakeAppointmentView from '@/views/MakeAppointmentView.vue'
 import PatientDossierView from '@/views/PatientDossierView.vue'
+import PlanningView from '@/views/PlanningView.vue'
 import { useAuthStore } from '@/stores/auth.js'
 import { startPageFor, hasAccess } from '@/utils/startPage.js'
+import VerifyLinkView from '@/views/VerifyLinkView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -14,12 +16,14 @@ const router = createRouter({
     { path: '/', redirect: '/inloggen' },
     { path: '/registreren', name: 'register', component: RegisterView },
     { path: '/inloggen', name: 'login', component: LoginView },
+    { path: '/inloggen/verifieren', name: 'verify-link', component: VerifyLinkView },
     { path: '/patient', name: 'patient-start', component: StartView, meta: { title: 'patiënt', roles: ['Patient'] } },
     { path: '/patient/afspraak-maken', name: 'make-appointment', component: ChooseReferralView, meta: { roles: ['Patient'] } },
     { path: '/patient/afspraak-maken/:referralId', name: 'choose-moment', component: MakeAppointmentView, meta: { roles: ['Patient'] } },
     { path: '/huisarts', name: 'general-practitioner-start', component: StartView, meta: { title: 'huisarts', roles: ['Huisarts'] } },
     { path: '/huisarts/patienten/:bsn', name: 'patient-dossier', component: PatientDossierView, meta: { roles: ['Huisarts'] } },
     { path: '/specialist', name: 'specialist-start', component: StartView, meta: { title: 'specialist', roles: ['Specialist'] } },
+    { path: '/specialist/planning', name: 'specialist-planning', component: PlanningView, meta: { roles: ['Specialist'] } },
     { path: '/medewerker', name: 'employee-start', component: StartView, meta: { title: 'medewerker', roles: ['Medewerker'] } },
     { path: '/beheerder', name: 'admin-start', component: StartView, meta: { title: 'beheerder', roles: ['Beheerder'] } },
   ],

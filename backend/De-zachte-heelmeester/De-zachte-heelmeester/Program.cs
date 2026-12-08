@@ -5,6 +5,7 @@ using De_zachte_heelmeester.Repositories;
 using De_zachte_heelmeester.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace De_zachte_heelmeester
 {
@@ -62,18 +63,32 @@ namespace De_zachte_heelmeester
             builder.Services.AddOpenApi();
 
             builder.Services.AddDataProtection();
-                        
+
+            // LOG-04: login links
+            builder.Services.AddSingleton(TimeProvider.System);
+            builder.Services.AddScoped<ILoginLinkRepository, LoginLinkRepository>();
+            builder.Services.AddScoped<ILoginLinkService, LoginLinkService>();
+                      // Real email when a mail server is set, otherwise the email goes into the database
+            builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
+            builder.Services.AddScoped<IMailService>(services =>
+            {
+                var smtp = services.GetRequiredService<IOptions<SmtpOptions>>().Value;
+                return string.IsNullOrEmpty(smtp.Host)
+                    ? ActivatorUtilities.CreateInstance<DatabaseMailService>(services)
+                    : ActivatorUtilities.CreateInstance<SmtpMailService>(services);
+            });
             builder.Services.AddScoped<IPatientRepository, PatientRepository>();
             builder.Services.AddScoped<IUserRepository, UserRepository>();
             builder.Services.AddScoped<IRegistrationService, RegistrationService>();
             builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             builder.Services.AddScoped<ITimeSlotRepository, TimeSlotRepository>();
             builder.Services.AddScoped<IReferralRepository, ReferralRepository>();
+            builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
             builder.Services.AddScoped<IAppointmentService, AppointmentService>();
             builder.Services.AddScoped<ICareTreatmentRepository, CareTreatmentRepository>();
             builder.Services.AddScoped<IReferralService, ReferralService>();
-            builder.Services.AddSingleton(TimeProvider.System);
-            
+            builder.Services.Configure<LoginOptions>(builder.Configuration.GetSection("Login"));
+            builder.Services.AddScoped<IPlanningService, PlanningService>();
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("VueFrontend", policy =>
@@ -83,7 +98,6 @@ namespace De_zachte_heelmeester
                         .AllowAnyMethod();
                 });
             });
-            
             var app = builder.Build();
 
              // Database: migrations only locally (online the pipeline does this), roles always
@@ -101,23 +115,23 @@ namespace De_zachte_heelmeester
 
                 await DbSeeder.SeedAsync(context, roleManager);
 
-                // Test data for trying the app locally, never online.
-                // The password comes from user-secrets, so it is not in the code.
-                if (app.Environment.IsDevelopment())
+                                // Test data: locally, and on acceptatie when TestData:Password is set there.
+                // Never set TestData:Password on production. The password is not in the code.
+                var testPassword = app.Configuration[DbSeeder.TestPasswordSetting];
+
+                if (!string.IsNullOrEmpty(testPassword))
                 {
-                    var testPassword = app.Configuration[DbSeeder.TestPasswordSetting];
+                    var userManager = scope.ServiceProvider
+                        .GetRequiredService<UserManager<User>>();
 
-                    if (string.IsNullOrEmpty(testPassword))
-                    {
-                        app.Logger.LogWarning("No test data: set {Setting} with dotnet user-secrets (see DbSeeder).", DbSeeder.TestPasswordSetting);
-                    }
-                    else
-                    {
-                        var userManager = scope.ServiceProvider
-                            .GetRequiredService<UserManager<User>>();
+                    // Optional: a real address, so the test accounts can receive email (see DbSeeder)
+                    var testEmail = app.Configuration["TestData:Email"];
 
-                        await DbSeeder.SeedTestDataAsync(context, userManager, testPassword);
-                    }
+                    await DbSeeder.SeedTestDataAsync(context, userManager, testPassword, testEmail);
+                }
+                else if (app.Environment.IsDevelopment())
+                {
+                    app.Logger.LogWarning("No test data: set {Setting} with dotnet user-secrets (see DbSeeder).", DbSeeder.TestPasswordSetting);
                 }
             }
             // Configure HTTP request pipeline
