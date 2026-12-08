@@ -36,4 +36,14 @@ public class ReferralRepository : IReferralRepository
         return await _context.Appointments
             .AnyAsync(a => a.ReferralId == referralId && a.Status != AppointmentStatus.Cancelled);
     }
+
+    // AFS-01 AC5: the referrals of the patient that already have an appointment, with the same rule as HasActiveAppointmentAsync().
+    public async Task<List<int>> GetIdsWithActiveAppointmentAsync(string bsn)
+    {
+        return await _context.Appointments
+            .Where(a => a.PatientBSN == bsn && a.Status != AppointmentStatus.Cancelled)
+            .Select(a => a.ReferralId)
+            .Distinct()
+            .ToListAsync();
+    }
 }

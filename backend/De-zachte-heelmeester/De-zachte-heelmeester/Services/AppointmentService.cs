@@ -41,13 +41,15 @@ public class AppointmentService : IAppointmentService
         }
 
         var referrals = await _referralRepository.GetByPatientBsnAsync(patient.BSN);
+        var withAppointment = await _referralRepository.GetIdsWithActiveAppointmentAsync(patient.BSN);
         return referrals
             .Select(r => new ReferralResponse(
                 r.ReferralId,
                 r.CareCode,
                 r.CareTreatment.Description,
                 r.CareTreatment.Specialization,
-                r.CareTreatment.DurationQuarters * 15))
+                r.CareTreatment.DurationQuarters * 15,
+                withAppointment.Contains(r.ReferralId)))
             .ToList();
     }
 
@@ -70,6 +72,7 @@ public class AppointmentService : IAppointmentService
         var slots = new List<ReferralSlotResponse>();
         var firstDay = from ?? DateOnly.FromDateTime(DutchNow());
         var lastDay = GetLastDay(firstDay, to);
+        var ownAppointments = await _timeSlotRepository.GetBookedByPatientAsync(referral.PatientBSN, firstDay, lastDay);
 
         for (var date = firstDay; date <= lastDay; date = date.AddDays(1))
         {
@@ -78,7 +81,8 @@ public class AppointmentService : IAppointmentService
                 var freeTimes = await GetFreeTimesAsync(specialist.EmployeeId, date, treatment.DurationQuarters);
                 slots.AddRange(freeTimes
                     .Where(t => !HasPassed(date, t.Start))
-                    .Select(t => new ReferralSlotResponse(specialist.EmployeeId, specialist.Name, date, Format(t.Start), Format(t.End))));
+                    .Select(t => new ReferralSlotResponse(specialist.EmployeeId, specialist.Name, date, Format(t.Start), Format(t.End),
+                        OverlapsOwnAppointment(ownAppointments, date, t.Start, t.End))));
             }
         }
 
@@ -204,6 +208,10 @@ public class AppointmentService : IAppointmentService
     // Same overlap rule as TimeSlotRepository.IsTakenAsync(). Touching is not overlapping: 9:15-10:00 and 10:00-10:45 are both allowed.
     private static bool Overlaps(TimeSpan startA, TimeSpan endA, TimeSpan startB, TimeSpan endB) =>
         startA < endB && startB < endA;
+
+    // AFS-01 AC6: true when the patient already has an appointment on this day that overlaps this moment.
+    private static bool OverlapsOwnAppointment(List<TimeSlot> ownAppointments, DateOnly date, TimeSpan start, TimeSpan end) =>
+        ownAppointments.Any(o => DateOnly.FromDateTime(o.Date) == date && Overlaps(start, end, o.StartTime, o.EndTime));
 
     private static bool TryGetTimes(string startTime, int durationQuarters, out TimeSpan start, out TimeSpan end)
     {
