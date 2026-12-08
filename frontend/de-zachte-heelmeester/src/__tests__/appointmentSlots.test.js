@@ -11,6 +11,8 @@ import {
   uniqueTimes,
   specialistsAt,
   splitByPartOfDay,
+  timeLabel,
+  referralToOpenDirectly,
 } from '@/utils/appointmentSlots.js'
 
 describe('toIsoDate', () => {
@@ -124,8 +126,22 @@ describe('uniqueTimes', () => {
 
   it('shows each time once, in order, with the number of specialists', () => {
     expect(uniqueTimes(slots, '2026-12-03')).toEqual([
-      { startTime: '09:00', endTime: '09:45', specialistCount: 2 },
-      { startTime: '10:00', endTime: '10:45', specialistCount: 1 },
+      { startTime: '09:00', endTime: '09:45', specialistCount: 2, overlapsOwnAppointment: false },
+      { startTime: '10:00', endTime: '10:45', specialistCount: 1, overlapsOwnAppointment: false },
+    ])
+  })
+
+  // AFS-01 AC6: a time that overlaps with an own appointment stays in the list, but is marked
+  it('marks a time where the patient already has an appointment', () => {
+    const withOwnAppointment = [
+      { specialistId: 1, specialistName: 'A', date: '2026-12-03', startTime: '09:45', endTime: '10:15', overlapsOwnAppointment: true },
+      { specialistId: 2, specialistName: 'B', date: '2026-12-03', startTime: '09:45', endTime: '10:15', overlapsOwnAppointment: true },
+      { specialistId: 1, specialistName: 'A', date: '2026-12-03', startTime: '10:45', endTime: '11:15', overlapsOwnAppointment: false },
+    ]
+
+    expect(uniqueTimes(withOwnAppointment, '2026-12-03')).toEqual([
+      { startTime: '09:45', endTime: '10:15', specialistCount: 2, overlapsOwnAppointment: true },
+      { startTime: '10:45', endTime: '11:15', specialistCount: 1, overlapsOwnAppointment: false },
     ])
   })
 
@@ -165,5 +181,36 @@ describe('splitByPartOfDay', () => {
 
   it('leaves out a part of the day without times', () => {
     expect(splitByPartOfDay([{ startTime: '14:00' }])).toEqual([{ label: 'Middag', times: [{ startTime: '14:00' }] }])
+  })
+})
+
+// What a screen reader says for a time button
+describe('timeLabel', () => {
+  it('says how many specialists are free', () => {
+    expect(timeLabel({ startTime: '09:00', endTime: '09:45', specialistCount: 2, overlapsOwnAppointment: false })).toBe(
+      '09:00 tot 09:45, 2 specialisten vrij',
+    )
+  })
+
+  // AFS-01 AC6: the patient hears why he cannot choose this time
+  it('says the patient already has an appointment then', () => {
+    expect(timeLabel({ startTime: '09:45', endTime: '10:15', specialistCount: 1, overlapsOwnAppointment: true })).toBe(
+      '09:45 tot 10:15, je hebt dan al een afspraak',
+    )
+  })
+})
+
+// With one referral the patient goes straight to the calendar, unless it already has an appointment (AFS-01 AC5)
+describe('referralToOpenDirectly', () => {
+  it('one referral without an appointment opens straight away', () => {
+    expect(referralToOpenDirectly([{ referralId: 7, hasAppointment: false }])).toBe(7)
+  })
+
+  it('one referral with an appointment does not open, so the patient sees why', () => {
+    expect(referralToOpenDirectly([{ referralId: 7, hasAppointment: true }])).toBeNull()
+  })
+
+  it('with more referrals the patient chooses himself', () => {
+    expect(referralToOpenDirectly([{ referralId: 7, hasAppointment: false }, { referralId: 8, hasAppointment: false }])).toBeNull()
   })
 })
