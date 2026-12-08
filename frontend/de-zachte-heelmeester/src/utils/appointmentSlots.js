@@ -110,6 +110,23 @@ export function referralToOpenDirectly(referrals) {
   return null
 }
 
+// AFS-01 AC5: when and where the appointment of a referral is, for example "maandag 14 december, 10:00 tot 10:45 bij Test Cardioloog"
+export function formatPlannedAppointment(planned) {
+  return `${formatDay(planned.date)}, ${planned.startTime} tot ${planned.endTime} bij ${planned.specialistName}`
+}
+
+// AFS-01 AC6: the own appointments on one day, in order of time, to show above the times of that day
+export function ownAppointmentsOn(referrals, date) {
+  return referrals
+    .filter((referral) => referral.plannedAppointment?.date === date)
+    .map((referral) => ({
+      startTime: referral.plannedAppointment.startTime,
+      endTime: referral.plannedAppointment.endTime,
+      title: `${referral.careCode} ${referral.description}`,
+    }))
+    .sort((a, b) => a.startTime.localeCompare(b.startTime))
+}
+
 // Morning and afternoon, so a long list of times is easier to read
 export function splitByPartOfDay(times) {
   const parts = [

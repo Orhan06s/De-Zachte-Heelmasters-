@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { useAppointmentStore } from '@/stores/appointments.js'
 import ErrorSummary from '@/components/ErrorSummary.vue'
 import AppIcon from '@/components/AppIcon.vue'
-import { referralToOpenDirectly } from '@/utils/appointmentSlots.js'
+import { referralToOpenDirectly, formatPlannedAppointment } from '@/utils/appointmentSlots.js'
 
 const store = useAppointmentStore()
 const router = useRouter()
@@ -40,9 +40,13 @@ onMounted(async () => {
             <span class="app-icon-box"><AppIcon name="file-text" /></span>
             <span class="referral-text">
               <span class="referral-title">{{ referral.careCode }} {{ referral.description }}</span>
+              <span v-if="referral.plannedAppointment" class="planned">
+                <AppIcon name="calendar" :size="16" />
+                Afspraak gepland: {{ formatPlannedAppointment(referral.plannedAppointment) }}
+              </span>
             </span>
             <span class="app-chip">{{ referral.specialization }}</span>
-            <span class="app-chip">Afspraak gemaakt</span>
+            <span class="app-chip planned-chip"><AppIcon name="check" :size="14" /> Afspraak gepland</span>
           </div>
           <RouterLink
             v-else :to="{ name: 'choose-moment', params: { referralId: referral.referralId } }" class="referral">
@@ -101,9 +105,23 @@ h2 {
 }
 
 .referral.used {
-  color: var(--muted);
-  border-style: dashed;
-  border-color: var(--muted);
+  border-color: var(--soft);
+  background: var(--soft);
+}
+
+.planned {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.planned-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--surface);
 }
 
 .referral-text {

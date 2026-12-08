@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { splitByPartOfDay, timeLabel } from '@/utils/appointmentSlots.js'
+import AppIcon from '@/components/AppIcon.vue'
 
 // The free times of one day, each time once, split into morning and afternoon
 const props = defineProps({
@@ -29,9 +30,12 @@ const parts = computed(() => splitByPartOfDay(props.times))
           :aria-label="timeLabel(time)"
           @click="emit('select-time', time.startTime)"
         >
-          {{ time.startTime }}
+          <span class="time-text">{{ time.startTime }}</span>
           <!-- AFS-01 AC6: not only a colour, the patient also reads why he cannot choose this time -->
-          <span v-if="time.overlapsOwnAppointment" class="own-label">Eigen afspraak</span>
+          <span v-if="time.overlapsOwnAppointment" class="own-label">
+            <AppIcon name="calendar" :size="12" />
+            Al gepland
+          </span>
         </button>
       </div>
     </div>
@@ -86,15 +90,22 @@ h3 {
   align-items: center;
   justify-content: center;
   line-height: 1.1;
-  border-style: dashed;
-  border-color: var(--muted);
+  border-color: var(--soft);
+  background: var(--soft);
   color: var(--muted);
   cursor: not-allowed;
 }
 
+.time.own .time-text {
+  text-decoration: line-through;
+}
+
 .own-label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
   font-size: 0.6875rem;
-  font-weight: 400;
+  font-weight: 700;
 }
 
 @media (max-width: 480px) {
