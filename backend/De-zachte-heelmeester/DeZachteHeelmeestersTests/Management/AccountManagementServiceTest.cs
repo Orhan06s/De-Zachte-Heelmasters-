@@ -100,6 +100,25 @@ public class AccountManagementServiceTest
     }
     
     [TestMethod]
+    [TestProperty("BEH-01", "AC3")]
+    public async Task ChangeUserRoleAsync_PatientAndMedewerkerToHuisarts_RemovesOnlyMedewerkerAndKeepsPatient()
+    {
+        // Arrange: a medewerker who is also a patient in this hospital
+        var user = new User { Id = "user-1", Email = "sanne@ziekenhuis.nl", Name = "Sanne de Boer" };
+        _mockUserRepository.Setup(r => r.GetByIdAsync("user-1")).ReturnsAsync(user);
+        _mockUserRepository.Setup(r => r.GetRolesAsync("user-1")).ReturnsAsync(new List<string> { "Patient", "Medewerker" });
+
+        // Act
+        var errors = await _service.ChangeUserRoleAsync("user-1", "Huisarts", new List<string>());
+
+        // Assert
+        Assert.AreEqual(0, errors.Count);
+        _mockUserRepository.Verify(r => r.RemoveFromRolesAsync("user-1", It.Is<IEnumerable<string>>(roles =>
+            roles.Contains("Medewerker") && !roles.Contains("Patient"))), Times.Once);
+        _mockUserRepository.Verify(r => r.AddToRoleAsync("user-1", "Huisarts"), Times.Once);
+    }
+    
+    [TestMethod]
     [TestProperty("BEH-01", "Rol")]
     [DataRow("Beheerder")]
     [DataRow("Patient")]
