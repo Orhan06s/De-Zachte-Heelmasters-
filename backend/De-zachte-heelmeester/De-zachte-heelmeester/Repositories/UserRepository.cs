@@ -28,6 +28,20 @@ public class UserRepository : IUserRepository
         return user.Id;
     }
     
+    public async Task<string?> CreateStaffAccountAsync(string name, string email, string password, string role)
+    {
+        var user = new User { UserName = email, Email = email, Name = name };
+        var result = await _userManager.CreateAsync(user, password);
+
+        if (!result.Succeeded)
+        {
+            return null;
+        }
+
+        await _userManager.AddToRoleAsync(user, role);
+        return user.Id;
+    }
+    
     public Task<User?> GetByIdAsync(string userId)
     {
         return _userManager.FindByIdAsync(userId);

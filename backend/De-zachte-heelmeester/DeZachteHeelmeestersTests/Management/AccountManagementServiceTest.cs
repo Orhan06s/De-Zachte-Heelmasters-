@@ -23,7 +23,7 @@ public class AccountManagementServiceTest
 
     [TestMethod]
     [TestProperty("BEH-01", "AC1")]
-    public async Task CreateEmployeeAccountAsync_ValidGpAccount_CreatesAccountWithGpRole()
+    public async Task CreateEmployeeAccountAsync_GeneralPractitioner_CreatesAccountWithOnlyGpRoleAndNoEmployee()
     {
         // Arrange
         var request = new CreateAccountRequest
@@ -35,15 +35,16 @@ public class AccountManagementServiceTest
         };
 
         _mockUserRepository.Setup(r => r.GetByEmailAsync(request.Email)).ReturnsAsync((User?)null);
-        _mockUserRepository.Setup(r => r.CreateAsync(request.Email, request.Password)).ReturnsAsync("user-gp-1");
+        _mockUserRepository.Setup(r => r.CreateStaffAccountAsync("Dr. Bakker", "huisarts@praktijk.nl", "!Test2026", "Huisarts")).ReturnsAsync("user-gp-1");
 
         // Act
         var errors = await _service.CreateEmployeeAccountAsync(request);
 
         // Assert
         Assert.AreEqual(0, errors.Count);
-        _mockUserRepository.Verify(r => r.AddToRoleAsync("user-gp-1", "Huisarts"), Times.Once);
-        _mockEmployeeRepository.Verify(r => r.AddAsync(It.Is<Employee>(e => e.UserId == "user-gp-1")), Times.Once);
+        _mockUserRepository.Verify(r => r.CreateStaffAccountAsync("Dr. Bakker", "huisarts@praktijk.nl", "!Test2026", "Huisarts"), Times.Once);
+        _mockUserRepository.Verify(r => r.CreateAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        _mockEmployeeRepository.Verify(r => r.AddAsync(It.IsAny<Employee>()), Times.Never);
     }
 
     [TestMethod]
