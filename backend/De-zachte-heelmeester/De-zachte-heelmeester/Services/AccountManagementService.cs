@@ -77,19 +77,14 @@ public class AccountManagementService : IAccountManagementService
         }
 
         var currentRoles = await _userRepository.GetRolesAsync(userId);
+        
+        var rolesToRemove = currentRoles.Where(role => AssignableRoles.Contains(role)).ToList();
+        if (rolesToRemove.Count > 0)
+        {
+            await _userRepository.RemoveFromRolesAsync(userId, rolesToRemove);
+        }
 
-        if (currentRoles.Contains("Patient") && newRole == "Specialist")
-        {
-            await _userRepository.AddToRoleAsync(userId, "Specialist");
-        }
-        else
-        {
-            if (currentRoles.Count > 0)
-            {
-                await _userRepository.RemoveFromRolesAsync(userId, currentRoles);
-            }
-            await _userRepository.AddToRoleAsync(userId, newRole);
-        }
+        await _userRepository.AddToRoleAsync(userId, newRole);
 
         var employee = await _employeeRepository.GetByUserIdAsync(userId);
         var specText = (specializations != null && specializations.Count > 0)
