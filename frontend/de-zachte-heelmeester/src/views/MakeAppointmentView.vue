@@ -48,7 +48,10 @@ const chosenSlot = computed(() => {
 onMounted(async () => {
   store.bookedSlot = null
   await store.fetchReferrals() // for the name of the referral, also after a page refresh
-  await loadMonth()
+  // AFS-01 AC5: a referral with an appointment gets no calendar, so the free moments are not needed
+  if (!referral.value?.hasAppointment) {
+    await loadMonth()
+  }
 })
 
 async function loadMonth() {
@@ -113,6 +116,12 @@ async function saveAppointment() {
           <p>{{ store.bookedSlot.specialistName }}</p>
           <p v-if="referral">{{ referral.careCode }} {{ referral.description }}</p>
         </div>
+        <RouterLink :to="{ name: 'patient-start' }" class="app-button">Naar de startpagina</RouterLink>
+      </section>
+
+      <!-- AFS-01 AC5: this referral already has an appointment, for example when the patient opens an old link -->
+      <section v-else-if="referral?.hasAppointment" class="app-card confirmation" role="status">
+        <p>Voor deze doorverwijzing heb je al een afspraak.</p>
         <RouterLink :to="{ name: 'patient-start' }" class="app-button">Naar de startpagina</RouterLink>
       </section>
 

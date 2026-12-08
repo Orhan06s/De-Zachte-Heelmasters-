@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { splitByPartOfDay } from '@/utils/appointmentSlots.js'
+import { splitByPartOfDay, timeLabel } from '@/utils/appointmentSlots.js'
 
 // The free times of one day, each time once, split into morning and afternoon
 const props = defineProps({
@@ -11,11 +11,6 @@ const props = defineProps({
 const emit = defineEmits(['select-time'])
 
 const parts = computed(() => splitByPartOfDay(props.times))
-
-function ariaLabel(time) {
-  const who = time.specialistCount === 1 ? '1 specialist vrij' : `${time.specialistCount} specialisten vrij`
-  return `${time.startTime} tot ${time.endTime}, ${who}`
-}
 </script>
 
 <template>
@@ -28,12 +23,15 @@ function ariaLabel(time) {
           :key="time.startTime"
           type="button"
           class="time"
-          :class="{ selected: time.startTime === selectedTime }"
+          :class="{ selected: time.startTime === selectedTime, own: time.overlapsOwnAppointment }"
+          :disabled="time.overlapsOwnAppointment"
           :aria-pressed="time.startTime === selectedTime"
-          :aria-label="ariaLabel(time)"
+          :aria-label="timeLabel(time)"
           @click="emit('select-time', time.startTime)"
         >
           {{ time.startTime }}
+          <!-- AFS-01 AC6: not only a colour, the patient also reads why he cannot choose this time -->
+          <span v-if="time.overlapsOwnAppointment" class="own-label">Eigen afspraak</span>
         </button>
       </div>
     </div>
@@ -80,6 +78,23 @@ h3 {
   border-color: var(--primary);
   background: var(--primary);
   color: #ffffff;
+}
+
+.time.own {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+  border-style: dashed;
+  border-color: var(--muted);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.own-label {
+  font-size: 0.6875rem;
+  font-weight: 400;
 }
 
 @media (max-width: 480px) {
