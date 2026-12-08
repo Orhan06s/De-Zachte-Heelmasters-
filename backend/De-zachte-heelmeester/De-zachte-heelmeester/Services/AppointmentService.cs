@@ -105,6 +105,7 @@ public class AppointmentService : IAppointmentService
     /// <summary>
     /// Books an appointment for the referral of the logged-in patient. The duration comes from the care code of the referral.
     /// Returns ReferralNotFound when the patient has no referral with this id,
+    /// ReferralAlreadyUsed when the referral already has an appointment that is not cancelled,
     /// and SlotNotAvailable when the moment overlaps an appointment that is already booked.
     /// </summary>
     public async Task<BookingResult> BookAsync(string userId, BookAppointmentRequest request)
@@ -113,6 +114,12 @@ public class AppointmentService : IAppointmentService
         if (referral == null)
         {
             return BookingResult.ReferralNotFound;
+        }
+
+        // AFS-01 AC5: one appointment per referral. A follow-up appointment is planned by the specialist.
+        if (await _referralRepository.HasActiveAppointmentAsync(referral.ReferralId))
+        {
+            return BookingResult.ReferralAlreadyUsed;
         }
 
         var treatment = referral.CareTreatment;

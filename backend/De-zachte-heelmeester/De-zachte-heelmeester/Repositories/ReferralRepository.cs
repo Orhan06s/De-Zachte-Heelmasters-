@@ -29,4 +29,11 @@ public class ReferralRepository : IReferralRepository
             .OrderByDescending(r => r.ReferralId)
             .ToListAsync();
     }
+
+    // AFS-01 AC5: an appointment counts until it is cancelled, also when it is over.
+    public async Task<bool> HasActiveAppointmentAsync(int referralId)
+    {
+        return await _context.Appointments
+            .AnyAsync(a => a.ReferralId == referralId && a.Status != AppointmentStatus.Cancelled);
+    }
 }
