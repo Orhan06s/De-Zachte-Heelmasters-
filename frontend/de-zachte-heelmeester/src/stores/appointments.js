@@ -72,6 +72,10 @@ export const useAppointmentStore = defineStore('appointments', () => {
       if (e.response?.status === 409 && lastPeriod) {
         await fetchSlots(referralId, lastPeriod.from, lastPeriod.to)
       }
+      // AFS-01 AC5: the referral may have an appointment from another screen, the page then shows when it is
+      if (e.response?.status === 409) {
+        await fetchReferrals()
+      }
       error.value = message
       return false
     } finally {

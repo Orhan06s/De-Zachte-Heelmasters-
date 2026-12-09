@@ -17,6 +17,8 @@ public class AppointmentsController : ControllerBase
 {
     // Texts shown to the patient
     private const string SlotNotAvailableMessage = "Dit moment is niet meer vrij.";
+    private const string ReferralAlreadyUsedMessage = "Voor deze doorverwijzing heb je al een afspraak.";
+    private const string PatientAlreadyBookedMessage = "Je hebt op dit moment al een afspraak.";
     private const string ReferralNeededMessage = "Je hebt eerst een doorverwijzing van je huisarts nodig.";
     private const string InvalidRequestMessage = "Kies een vrij moment op een werkdag van de specialist.";
     private const string SpecialistNotFoundMessage = "Deze specialist voert deze behandeling niet uit.";
@@ -91,7 +93,8 @@ public class AppointmentsController : ControllerBase
     /// <response code="401">The user is not logged in.</response>
     /// <response code="403">The user is not a patient.</response>
     /// <response code="404">The patient has no referral with this id, or the specialist does not do this treatment.</response>
-    /// <response code="409">The moment is already booked. Nothing is saved.</response>
+    /// <response code="409">The moment is already booked, the referral already has an appointment,
+    /// or the patient already has an appointment at that moment. Nothing is saved.</response>
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -116,6 +119,8 @@ public class AppointmentsController : ControllerBase
             BookingResult.ReferralNotFound => NotFound(new { message = ReferralNeededMessage }),
             BookingResult.SpecialistNotFound => NotFound(new { message = SpecialistNotFoundMessage }),
             BookingResult.SlotNotAvailable => Conflict(new { message = SlotNotAvailableMessage }),
+            BookingResult.ReferralAlreadyUsed => Conflict(new { message = ReferralAlreadyUsedMessage }),
+            BookingResult.PatientAlreadyBooked => Conflict(new { message = PatientAlreadyBookedMessage }),
             _ => throw new InvalidOperationException($"Unknown booking result: {result}")
         };
     }
