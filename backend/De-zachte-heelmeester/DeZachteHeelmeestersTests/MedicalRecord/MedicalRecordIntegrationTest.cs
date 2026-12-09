@@ -51,6 +51,10 @@ public class MedicalRecordIntegrationTest
             record[0].Comments.Select(c => c.Text).ToArray());
         Assert.AreEqual("Amber de Geel", record[0].Comments[0].AuthorName);
         Assert.IsEmpty(record[1].Comments);
+
+        // The times come as UTC (with a Z), so the screen can show Dutch time
+        Assert.AreEqual(DateTimeKind.Utc, record[0].CreatedAt.Kind);
+        Assert.AreEqual(DateTimeKind.Utc, record[0].Comments[0].CreatedAt.Kind);
     }
 
     [TestMethod]
@@ -148,5 +152,44 @@ public class MedicalRecordIntegrationTest
         // Assert: 404 with a message, not an empty record that looks like a new patient
         Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode, "No medical record without patient details.");
         Assert.AreEqual(NoPatientMessage, await AppointmentTestHelpers.ReadErrorMessageAsync(response));
+    }
+
+    [TestMethod]
+    [TestProperty("DOS-01", "AC2")]
+    public async Task TC_DOS_13_AttachmentOfComment_IsShownAndOpens()
+    {
+        // Arrange: a reaction with a pdf on an event of this patient
+        using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
+        var gp = await MedicalRecordTestHelpers.CreateAuthorAsync("Huisarts", "Amber de Geel");
+        var entryId = await MedicalRecordTestHelpers.AddEntryAsync(patient.Bsn, gp, DateTime.UtcNow.AddHours(-1), "Verwijzing naar de cardioloog");
+        var commentId = await MedicalRecordTestHelpers.AddCommentAsync(entryId, gp, DateTime.UtcNow, "Uitslag erbij gezet");
+        var attachmentId = await MedicalRecordTestHelpers.AddCommentAttachmentAsync(commentId, "Uitslag.pdf", "application/pdf", PdfFile);
+
+        // Act: the timeline shows the attachment, then the patient opens it
+        var record = await MedicalRecordTestHelpers.GetMedicalRecordAsync(patient);
+        var response = await MedicalRecordTestHelpers.RequestAttachmentAsync(patient.Client, attachmentId);
+
+        // Assert: the attachment is with the reaction, not with the event, and gives the same file
+        Assert.IsEmpty(record[0].Attachments);
+        Assert.HasCount(1, record[0].Comments[0].Attachments);
+        Assert.AreEqual(attachmentId, record[0].Comments[0].Attachments[0].Id);
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, "Opening the attachment of a reaction should succeed.");
+        CollectionAssert.AreEqual(PdfFile, await response.Content.ReadAsByteArrayAsync());
+    }
+
+    [TestMethod]
+    [TestProperty("DOS-01", "Extra")]
+    public async Task TC_DOS_14_UnknownAttachment_GivesTheSameNoAccess()
+    {
+        // Arrange: a logged-in patient and an attachment id that does not exist
+        using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
+
+        // Act
+        var response = await MedicalRecordTestHelpers.RequestAttachmentAsync(patient.Client, int.MaxValue);
+
+        // Assert: the same answer as for an attachment of another patient, so nobody can find out which ids exist
+        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode, "An unknown attachment gives the same answer as one of another patient.");
+        Assert.AreEqual(NoAccessMessage, await AppointmentTestHelpers.ReadErrorMessageAsync(response));
     }
 }

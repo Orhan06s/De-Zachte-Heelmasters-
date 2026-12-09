@@ -102,6 +102,27 @@ public static class MedicalRecordTestHelpers
     }
 
     /// <summary>
+    /// Adds an attachment to a reaction and returns the MedicalRecordAttachmentId.
+    /// </summary>
+    public static async Task<int> AddCommentAttachmentAsync(int commentId, string fileName, string contentType, byte[] data)
+    {
+        using var scope = TestEnvironment.Api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        var attachment = new MedicalRecordAttachment
+        {
+            MedicalRecordCommentId = commentId,
+            FileName = fileName,
+            ContentType = contentType,
+            Data = data
+        };
+        db.MedicalRecordAttachments.Add(attachment);
+        await db.SaveChangesAsync();
+
+        return attachment.MedicalRecordAttachmentId;
+    }
+
+    /// <summary>
     /// Asks the medical record of the logged-in user and returns the response of the API.
     /// Takes a client, so a test can also try it with another role.
     /// </summary>
