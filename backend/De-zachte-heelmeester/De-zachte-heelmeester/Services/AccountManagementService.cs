@@ -134,8 +134,10 @@ public class AccountManagementService : IAccountManagementService
             var employee = await _employeeRepository.GetByUserIdAsync(userId);
             if (employee != null)
             {
-                employee.Specialization = "";
+                employee.Specialization = ""; // TODO (Pepijn): weghalen als het afspraak maken Specializations gebruikt
                 await _employeeRepository.UpdateAsync(employee);
+
+                await _employeeRepository.SetSpecializationsAsync(employee.EmployeeId, new List<string>());
             }
         }
 
