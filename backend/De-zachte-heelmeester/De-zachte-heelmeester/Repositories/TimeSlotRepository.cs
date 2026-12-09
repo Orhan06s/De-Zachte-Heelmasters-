@@ -18,7 +18,7 @@ public class TimeSlotRepository : ITimeSlotRepository
         return await BookedTimeSlots(specialistId, date).ToListAsync();
     }
 
-     public async Task<bool> IsTakenAsync(int specialistId, DateOnly date, TimeSpan start, TimeSpan end, int? exceptTimeSlotId = null)
+    public async Task<bool> IsTakenAsync(int specialistId, DateOnly date, TimeSpan start, TimeSpan end, int? exceptTimeSlotId = null)
     {
         // Same overlap rule as AppointmentService.Overlaps(), written out here so the database can run it.
         // exceptTimeSlotId: the own old moment of an appointment that is rescheduled does not count as taken.
@@ -26,6 +26,7 @@ public class TimeSlotRepository : ITimeSlotRepository
             .Where(t => exceptTimeSlotId == null || t.TimeSlotId != exceptTimeSlotId)
             .AnyAsync(t => t.StartTime < end && start < t.EndTime);
     }
+
     public async Task AddAsync(TimeSlot timeSlot)
     {
         _context.TimeSlots.Add(timeSlot);
@@ -70,13 +71,15 @@ public class TimeSlotRepository : ITimeSlotRepository
     /// AFS-01 AC6: true when the patient already has an appointment that is not cancelled and overlaps this moment,
     /// at any specialist. Same overlap rule as IsTakenAsync(): touching is not overlapping.
     /// </summary>
-    public async Task<bool> PatientHasOverlapAsync(string patientBsn, DateOnly date, TimeSpan start, TimeSpan end)
+    public async Task<bool> PatientHasOverlapAsync(string patientBsn, DateOnly date, TimeSpan start, TimeSpan end, int? exceptTimeSlotId = null)
     {
         var day = date.ToDateTime(TimeOnly.MinValue);
 
+        // AFS-04: when rescheduling, the appointment that moves does not count
         return await _context.Appointments.AnyAsync(a =>
             a.PatientBSN == patientBsn &&
             a.Status != AppointmentStatus.Cancelled &&
+            (exceptTimeSlotId == null || a.TimeSlotId != exceptTimeSlotId) &&
             a.TimeSlot.Date == day &&
             a.TimeSlot.StartTime < end && start < a.TimeSlot.EndTime);
     }

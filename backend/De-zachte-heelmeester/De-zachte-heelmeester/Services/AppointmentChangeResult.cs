@@ -10,5 +10,6 @@ public enum AppointmentChangeResult
     AlreadyStarted,
     InvalidRequest,
     SpecialistNotFound,
-    SlotNotAvailable
+    SlotNotAvailable,
+    PatientAlreadyBooked
 }

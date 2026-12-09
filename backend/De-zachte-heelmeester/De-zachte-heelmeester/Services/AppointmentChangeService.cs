@@ -118,6 +118,13 @@ public class AppointmentChangeService : IAppointmentChangeService
                 return AppointmentChangeResult.SlotNotAvailable;
             }
 
+            // Like booking (AFS-01 AC6): the patient cannot be at two places at the same time.
+            // The appointment that moves does not count.
+            if (await _timeSlotRepository.PatientHasOverlapAsync(appointment.PatientBSN, request.Date, start, end, appointment.TimeSlotId))
+            {
+                return AppointmentChangeResult.PatientAlreadyBooked;
+            }
+
             var timeSlot = appointment.TimeSlot;
             timeSlot.EmployeeId = request.SpecialistId;
             timeSlot.Date = request.Date.ToDateTime(TimeOnly.MinValue);

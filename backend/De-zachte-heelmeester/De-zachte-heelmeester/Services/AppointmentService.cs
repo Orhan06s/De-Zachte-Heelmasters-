@@ -70,8 +70,10 @@ public class AppointmentService : IAppointmentService
     /// up to and including the end date. Without an end date seven days, at most six weeks.
     /// Only specialists with the specialism of the care code, only on the days they work,
     /// with the duration from the list of care treatments.
+    /// AFS-04: with reschedule the current appointment of the referral does not block a moment and does not count as own appointment,
+    /// so the patient can move it, also a little later.
     /// </summary>
-    public async Task<ReferralSlotsResult> GetAvailableSlotsForReferralAsync(string userId, int referralId, DateOnly? from, DateOnly? to = null)
+    public async Task<ReferralSlotsResult> GetAvailableSlotsForReferralAsync(string userId, int referralId, DateOnly? from, DateOnly? to = null, bool reschedule = false)
     {
         var referral = await GetReferralOfPatientAsync(userId, referralId);
         if (referral == null)
@@ -84,13 +86,16 @@ public class AppointmentService : IAppointmentService
         var slots = new List<ReferralSlotResponse>();
         var firstDay = from ?? DateOnly.FromDateTime(DutchNow());
         var lastDay = GetLastDay(firstDay, to);
-        var ownAppointments = await _timeSlotRepository.GetBookedByPatientAsync(referral.PatientBSN, firstDay, lastDay);
+        var movingTimeSlotId = reschedule ? await GetTimeSlotIdOfReferralAsync(referral) : null;
+        var ownAppointments = (await _timeSlotRepository.GetBookedByPatientAsync(referral.PatientBSN, firstDay, lastDay))
+            .Where(t => t.TimeSlotId != movingTimeSlotId)
+            .ToList();
 
         for (var date = firstDay; date <= lastDay; date = date.AddDays(1))
         {
             foreach (var specialist in specialists.Where(s => WorkingHours.IsWorkingDay(s.WorkDays, date)))
             {
-                var freeTimes = await GetFreeTimesAsync(specialist.EmployeeId, date, treatment.DurationQuarters);
+                var freeTimes = await GetFreeTimesAsync(specialist.EmployeeId, date, treatment.DurationQuarters, movingTimeSlotId);
                 slots.AddRange(freeTimes
                     .Where(t => !HasPassed(date, t.Start))
                     .Select(t => new ReferralSlotResponse(specialist.EmployeeId, specialist.Name, date, Format(t.Start), Format(t.End),
@@ -182,15 +187,25 @@ public class AppointmentService : IAppointmentService
         });
     }
 
+    // AFS-04: the time slot of the appointment of this referral that is not cancelled, or null without an appointment.
+    private async Task<int?> GetTimeSlotIdOfReferralAsync(Referral referral)
+    {
+        var appointments = await _referralRepository.GetActiveAppointmentsAsync(referral.PatientBSN);
+        return appointments.FirstOrDefault(a => a.ReferralId == referral.ReferralId)?.TimeSlotId;
+    }
+
     /// <summary>
     /// Returns every start time on the day where an appointment of the given length fits
     /// within the working hours without overlapping an appointment that is already booked.
+    /// The time slot exceptTimeSlotId does not count, for the appointment that is being rescheduled (AFS-04).
     /// </summary>
-    private async Task<List<(TimeSpan Start, TimeSpan End)>> GetFreeTimesAsync(int specialistId, DateOnly date, int durationQuarters)
+    private async Task<List<(TimeSpan Start, TimeSpan End)>> GetFreeTimesAsync(int specialistId, DateOnly date, int durationQuarters, int? exceptTimeSlotId = null)
     {
         var freeTimes = new List<(TimeSpan Start, TimeSpan End)>();
         var duration = WorkingHours.Quarter * durationQuarters;
-        var booked = await _timeSlotRepository.GetBookedAsync(specialistId, date);
+        var booked = (await _timeSlotRepository.GetBookedAsync(specialistId, date))
+            .Where(b => b.TimeSlotId != exceptTimeSlotId)
+            .ToList();
 
         for (var start = WorkingHours.Start; start + duration <= WorkingHours.End; start += WorkingHours.Quarter)
         {

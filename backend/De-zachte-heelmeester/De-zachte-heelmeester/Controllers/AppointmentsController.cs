@@ -58,6 +58,7 @@ public class AppointmentsController : ControllerBase
     /// <summary>
     /// Returns the free moments for a referral of the logged-in patient, from the given date up to and including the end date.
     /// Without an end date seven days, at most six weeks (enough for one month in the calendar).
+    /// AFS-04: with reschedule=true the current appointment of the referral does not block a moment.
     /// </summary>
     /// <response code="200">List of free moments. Empty when no specialist has a free moment in this period.</response>
     /// <response code="401">The user is not logged in.</response>
@@ -68,7 +69,7 @@ public class AppointmentsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetAvailable([FromQuery] int referralId, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to)
+    public async Task<IActionResult> GetAvailable([FromQuery] int referralId, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] bool reschedule = false)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId == null)
@@ -76,7 +77,7 @@ public class AppointmentsController : ControllerBase
             return Unauthorized();
         }
 
-        var result = await _appointmentService.GetAvailableSlotsForReferralAsync(userId, referralId, from, to);
+        var result = await _appointmentService.GetAvailableSlotsForReferralAsync(userId, referralId, from, to, reschedule);
         if (!result.ReferralFound)
         {
             return NotFound(new { message = ReferralNeededMessage });
@@ -180,7 +181,8 @@ public class AppointmentsController : ControllerBase
     /// <response code="401">The user is not logged in.</response>
     /// <response code="403">The user does not have the role Patient.</response>
     /// <response code="404">The patient has no appointment with this id, or the specialist does not do this treatment.</response>
-    /// <response code="409">The appointment has started, or the new moment is already booked. Nothing changes.</response>
+    /// <response code="409">The appointment has started, the new moment is already booked,
+    /// or the patient already has another appointment at that moment. Nothing changes.</response>
     [HttpPut("{appointmentId:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -209,6 +211,7 @@ public class AppointmentsController : ControllerBase
         AppointmentChangeResult.InvalidRequest => BadRequest(new { message = InvalidRequestMessage }),
         AppointmentChangeResult.SpecialistNotFound => NotFound(new { message = SpecialistNotFoundMessage }),
         AppointmentChangeResult.SlotNotAvailable => Conflict(new { message = SlotNotAvailableMessage }),
+        AppointmentChangeResult.PatientAlreadyBooked => Conflict(new { message = PatientAlreadyBookedMessage }),
         _ => throw new InvalidOperationException($"Unknown change result: {result}")
     };
 }
