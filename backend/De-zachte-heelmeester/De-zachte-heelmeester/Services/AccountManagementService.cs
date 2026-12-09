@@ -11,13 +11,15 @@ public class AccountManagementService : IAccountManagementService
     
     private readonly IUserRepository _userRepository;
     private readonly IEmployeeRepository _employeeRepository;
+    private readonly IPatientRepository _patientRepository;
 
-    public AccountManagementService(IUserRepository userRepository, IEmployeeRepository employeeRepository)
+    public AccountManagementService( IUserRepository userRepository, IEmployeeRepository employeeRepository, IPatientRepository patientRepository)
     {
         _userRepository = userRepository;
         _employeeRepository = employeeRepository;
+        _patientRepository = patientRepository;
     }
-
+    
     public async Task<List<AccountError>> CreateEmployeeAccountAsync(CreateAccountRequest request)
     {
         if (!AssignableRoles.Contains(request.Role))

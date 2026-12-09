@@ -11,6 +11,7 @@ public class AccountManagementServiceTest
 {
     private Mock<IUserRepository> _mockUserRepository = null!;
     private Mock<IEmployeeRepository> _mockEmployeeRepository = null!;
+    private Mock<IPatientRepository> _mockPatientRepository = null!;
     private AccountManagementService _service = null!;
 
     [TestInitialize]
@@ -18,7 +19,8 @@ public class AccountManagementServiceTest
     {
         _mockUserRepository = new Mock<IUserRepository>();
         _mockEmployeeRepository = new Mock<IEmployeeRepository>();
-        _service = new AccountManagementService(_mockUserRepository.Object, _mockEmployeeRepository.Object);
+        _mockPatientRepository = new Mock<IPatientRepository>();
+        _service = new AccountManagementService(_mockUserRepository.Object, _mockEmployeeRepository.Object, _mockPatientRepository.Object);
     }
 
     [TestMethod]
