@@ -188,4 +188,9 @@ public class AccountManagementService : IAccountManagementService
             .Order()
             .ToList();
     }
+    
+    public Task<List<UserRoleOverview>> GetAllUsersAsync(UserFilter filter)
+    {
+        return _userRepository.GetAllUsersWithRolesAsync();
+    }
 }

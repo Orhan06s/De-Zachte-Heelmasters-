@@ -369,4 +369,30 @@ public class AccountManagementServiceTest
         Assert.IsTrue(errors.Any(e => e.Field == "role"));
         _mockUserRepository.Verify(r => r.CreateStaffAccountAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
+    
+    private void SetupOverview()
+    {
+        _mockUserRepository.Setup(r => r.GetAllUsersWithRolesAsync()).ReturnsAsync(
+        [
+            new UserRoleOverview("user-1", "Dr. De Vries", "devries@ziekenhuis.nl", ["Specialist"], ["Cardiologie", "Chirurgie"]),
+            new UserRoleOverview("user-2", "Amber de Geel", "amber@praktijk.nl", ["Huisarts"], []),
+            new UserRoleOverview("user-3", "Jan Jansen", "jan@mail.nl", ["Patient"], [])
+        ]);
+    }
+    
+    [TestMethod]
+    [TestProperty("BEH-01", "Filter")]
+    public async Task GetAllUsersAsync_FilterOnRole_ReturnsOnlyAccountsWithThatRole()
+    {
+        // Arrange
+        SetupOverview();
+        var filter = new UserFilter { Role = "Huisarts" };
+
+        // Act
+        var users = await _service.GetAllUsersAsync(filter);
+
+        // Assert
+        Assert.AreEqual(1, users.Count);
+        Assert.AreEqual("user-2", users[0].Id);
+    }
 }

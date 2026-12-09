@@ -30,9 +30,9 @@ public class AccountManagementController : ControllerBase
     [ProducesResponseType(typeof(List<UserRoleOverview>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> GetUsers()
+    public async Task<IActionResult> GetUsers([FromQuery] UserFilter filter)
     {
-        return Ok(await _accountManagementService.GetAllUsersAsync());
+        return Ok(await _accountManagementService.GetAllUsersAsync(filter));
     }
 
     /// <summary>
