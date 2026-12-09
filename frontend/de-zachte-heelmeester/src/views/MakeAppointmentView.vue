@@ -15,6 +15,8 @@ import {
   buildMonth,
   uniqueTimes,
   specialistsAt,
+  formatPlannedAppointment,
+  ownAppointmentsOn,
 } from '@/utils/appointmentSlots.js'
 
 const store = useAppointmentStore()
@@ -33,6 +35,8 @@ const selectedSpecialistId = ref(null)
 const cells = computed(() => buildMonth(month.value, store.slots, today))
 const monthHasFreeTimes = computed(() => cells.value.some((cell) => cell.status === 'free'))
 const times = computed(() => (selectedDate.value ? uniqueTimes(store.slots, selectedDate.value) : []))
+// AFS-01 AC6: the appointments the patient already has on the chosen day
+const ownAppointments = computed(() => (selectedDate.value ? ownAppointmentsOn(store.referrals, selectedDate.value) : []))
 
 // The specialists who are free at the chosen time. With one specialist he is chosen straight away.
 const specialists = computed(() =>
@@ -48,7 +52,10 @@ const chosenSlot = computed(() => {
 onMounted(async () => {
   store.bookedSlot = null
   await store.fetchReferrals() // for the name of the referral, also after a page refresh
-  await loadMonth()
+  // AFS-01 AC5: a referral with an appointment gets no calendar, so the free moments are not needed
+  if (!referral.value?.hasAppointment) {
+    await loadMonth()
+  }
 })
 
 async function loadMonth() {
@@ -116,6 +123,13 @@ async function saveAppointment() {
         <RouterLink :to="{ name: 'patient-start' }" class="app-button">Naar de startpagina</RouterLink>
       </section>
 
+      <!-- AFS-01 AC5: this referral already has an appointment, for example when the patient opens an old link -->
+      <section v-else-if="referral?.hasAppointment" class="app-card confirmation" role="status">
+        <p>Je hebt voor deze doorverwijzing al een afspraak:</p>
+        <p class="summary-title">{{ formatPlannedAppointment(referral.plannedAppointment) }}</p>
+        <RouterLink :to="{ name: 'patient-start' }" class="app-button">Naar de startpagina</RouterLink>
+      </section>
+
       <!-- AFS-01 AC4: an unknown referral only gives the message, no calendar -->
       <div v-else-if="referral" class="planner">
         <AppointmentCalendar
@@ -148,7 +162,17 @@ async function saveAppointment() {
             <template v-else>
               <div class="panel-heading">
                 <h2 class="day-title">{{ formatDay(selectedDate) }}</h2>
-                <p>U kunt kiezen uit de volgende tijden voor deze datum.</p>
+                <p>Je kunt kiezen uit de volgende tijden voor deze datum.</p>
+              </div>
+
+              <div v-if="ownAppointments.length > 0" class="own-notice" role="note">
+                <AppIcon name="calendar" :size="20" />
+                <div>
+                  <p v-for="own in ownAppointments" :key="own.startTime" class="own-notice-title">
+                    Je hebt op deze dag al een afspraak: {{ own.startTime }} tot {{ own.endTime }}, {{ own.title }}
+                  </p>
+                  <p>Tijden die daarmee botsen kun je niet kiezen.</p>
+                </div>
               </div>
 
               <div class="times-scroll">
@@ -267,6 +291,25 @@ h2 {
   width: 56px;
   height: 56px;
   border-radius: 50%;
+}
+
+.own-notice {
+  display: flex;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border-left: 4px solid var(--primary);
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.own-notice p {
+  margin: 0;
+}
+
+.own-notice-title {
+  font-weight: 700;
 }
 
 .panel-heading p {
