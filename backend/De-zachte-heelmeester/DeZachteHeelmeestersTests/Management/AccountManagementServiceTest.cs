@@ -159,6 +159,7 @@ public class AccountManagementServiceTest
     [TestProperty("BEH-01", "AC2")]
     public async Task CreateEmployeeAccountAsync_UnknownSpecialization_ReturnsSpecializationsErrorAndCreatesNothing()
     {
+        //Arrange
         var request = new CreateAccountRequest
         {
             Name = "Dr. De Vries",
@@ -206,7 +207,7 @@ public class AccountManagementServiceTest
         _mockEmployeeRepository.Setup(r => r.GetByUserIdAsync("user-emp-1")).ReturnsAsync((Employee?)null);
 
         // Act
-        var errors = await _service.ChangeUserRoleAsync("user-emp-1", "Specialist", new List<string> { "Neurologie" });
+        var errors = await _service.ChangeUserRoleAsync("user-emp-1", "Specialist", new List<string> { "Cardiologie" });
 
         // Assert
         Assert.AreEqual(0, errors.Count);
@@ -215,7 +216,7 @@ public class AccountManagementServiceTest
         _mockEmployeeRepository.Verify(r => r.AddAsync(It.Is<Employee>(e =>
             e.UserId == "user-emp-1" &&
             e.Name == "Sanne de Boer" &&
-            e.Specializations.Any(s => s.Specialization == "Neurologie"))), Times.Once);
+            e.Specializations.Any(s => s.Specialization == "Cardiologie"))), Times.Once);
     }
     
     [TestMethod]
