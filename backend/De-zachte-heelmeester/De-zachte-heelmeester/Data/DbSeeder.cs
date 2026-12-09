@@ -15,6 +15,7 @@ namespace De_zachte_heelmeester.Data
         public const string TestPatientEmail = "patient@test.nl";
         public const string TestSpecialistEmail = "cardioloog@test.nl";
         public const string TestSecondSpecialistEmail = "cardioloog2@test.nl";
+        public const string TestAdminEmail = "beheerder@test.nl";
 
         // A made-up BSN that passes the elfproef
         private const string TestPatientBsn = "123456782";
@@ -45,7 +46,7 @@ namespace De_zachte_heelmeester.Data
             // seeder data comes under this line
         }
 
-                     /// <summary>
+        /// <summary>
         /// Adds three test patients and two cardiologists for the demo.
         /// Every part is only added if it does not exist yet, so starting the API twice is safe.
         /// </summary>
@@ -55,6 +56,16 @@ namespace De_zachte_heelmeester.Data
             string password,
             string? emailBase = null)
         {
+            
+            // Test beheerder
+            var admin = await GetOrCreateUserAsync(userManager, 
+                TestEmail(emailBase, "beheerder", TestAdminEmail), "Beheerder", password);
+            if (string.IsNullOrEmpty(admin.Name))
+            {
+                admin.Name = "Test Beheerder";
+                await userManager.UpdateAsync(admin);
+            }
+            
             // Patient 1: referrals for Z0001 and Z0008
             await AddPatientAsync(context, userManager, password, TestPatientBsn, "Jan", "Jansen",
                 TestEmail(emailBase, "patient", TestPatientEmail), TestCareCode, TestSurgeryCareCode);
