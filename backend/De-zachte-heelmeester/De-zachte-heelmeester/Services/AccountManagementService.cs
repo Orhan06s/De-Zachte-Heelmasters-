@@ -189,8 +189,15 @@ public class AccountManagementService : IAccountManagementService
             .ToList();
     }
     
-    public Task<List<UserRoleOverview>> GetAllUsersAsync(UserFilter filter)
+    public async Task<List<UserRoleOverview>> GetAllUsersAsync(UserFilter filter)
     {
-        return _userRepository.GetAllUsersWithRolesAsync();
+        var users = await _userRepository.GetAllUsersWithRolesAsync();
+
+        if (!string.IsNullOrWhiteSpace(filter.Role))
+        {
+            users = users.Where(user => user.Roles.Contains(filter.Role)).ToList();
+        }
+
+        return users;
     }
 }
