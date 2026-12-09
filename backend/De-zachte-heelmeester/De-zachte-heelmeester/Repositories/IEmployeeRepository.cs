@@ -8,4 +8,5 @@ public interface IEmployeeRepository
     Task<Employee?> GetByUserIdAsync(string userId);
     Task AddAsync(Employee employee);
     Task UpdateAsync(Employee employee);
+    Task SetSpecializationsAsync(int employeeId, IEnumerable<string> specializations);
 }

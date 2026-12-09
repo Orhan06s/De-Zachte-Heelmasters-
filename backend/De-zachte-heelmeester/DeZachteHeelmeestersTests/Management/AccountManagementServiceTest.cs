@@ -201,6 +201,7 @@ public class AccountManagementServiceTest
         Assert.AreEqual(0, errors.Count);
         _mockEmployeeRepository.Verify(r => r.UpdateAsync(It.Is<Employee>(e => e.Specialization == "")), Times.Once);
         _mockEmployeeRepository.Verify(r => r.AddAsync(It.IsAny<Employee>()), Times.Never);
+        _mockEmployeeRepository.Verify(r => r.SetSpecializationsAsync(7, It.Is<IEnumerable<string>>(list => !list.Any())), Times.Once);
     }
     
     [TestMethod]
