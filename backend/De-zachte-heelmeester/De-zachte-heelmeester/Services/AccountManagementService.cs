@@ -77,6 +77,11 @@ public class AccountManagementService : IAccountManagementService
         {
             return [new AccountError("role", "Kies een rol: huisarts, specialist of administratief medewerker.")];
         }
+        
+        if (newRole == "Specialist" && (specializations == null || specializations.Count == 0))
+        {
+            return [new AccountError("specializations", "Kies minimaal één specialisme.")];
+        }
 
         var user = await _userRepository.GetByIdAsync(userId);
         if (user == null)
