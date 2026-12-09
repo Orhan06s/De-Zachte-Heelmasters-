@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using De_zachte_heelmeester.Data;
 using De_zachte_heelmeester.Models;
 using De_zachte_heelmeester.Repositories;
 using De_zachte_heelmeester.Validators;
@@ -169,6 +170,10 @@ public class AccountManagementService : IAccountManagementService
     
     public List<string> GetSpecializations()
     {
-        throw new NotImplementedException();
+        return CareTreatmentData.All
+            .Select(treatment => treatment.Specialization)
+            .Distinct()
+            .Order()
+            .ToList();
     }
 }
