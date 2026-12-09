@@ -10,7 +10,7 @@ namespace DeZachteHeelmeestersTests.MedicalRecord;
 [TestClass]
 public class MedicalRecordIntegrationTest
 {
-    private const string NoAccessMessage = "U heeft geen toegang tot dit dossier.";
+    private const string NoAccessMessage = "Je hebt geen toegang tot dit dossier.";
     private const string NoPatientMessage = "Bij dit account zijn geen gegevens van een patiënt gevonden.";
 
     // Every pdf starts with these bytes (%PDF)
