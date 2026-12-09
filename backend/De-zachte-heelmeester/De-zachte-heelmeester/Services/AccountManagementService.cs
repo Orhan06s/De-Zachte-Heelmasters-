@@ -116,7 +116,11 @@ public class AccountManagementService : IAccountManagementService
                 {
                     UserId = userId,
                     Name = name,
-                    Specialization = specializationText
+                    Specialization = specializationText, // TODO (Pepijn): weghalen als het afspraak maken Specializations gebruikt
+                    Specializations = (specializations ?? [])
+                        .Distinct()
+                        .Select(specialization => new EmployeeSpecialization { Specialization = specialization })
+                        .ToList()
                 });
             }
             else
