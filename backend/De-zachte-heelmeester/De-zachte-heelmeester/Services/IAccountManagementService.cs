@@ -7,4 +7,5 @@ public interface IAccountManagementService
     Task<List<AccountError>> CreateEmployeeAccountAsync(CreateAccountRequest request);
     Task<List<AccountError>> ChangeUserRoleAsync(string userId, string newRole, List<string>? specializations = null);
     Task<List<UserRoleOverview>> GetAllUsersAsync();
+    List<string> GetSpecializations();
 }

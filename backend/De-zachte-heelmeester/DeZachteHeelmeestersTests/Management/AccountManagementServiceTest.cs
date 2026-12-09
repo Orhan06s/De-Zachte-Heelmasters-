@@ -141,6 +141,19 @@ public class AccountManagementServiceTest
             list.Contains("Chirurgie"))), Times.Once);
         _mockEmployeeRepository.Verify(r => r.AddAsync(It.IsAny<Employee>()), Times.Never);
     }
+    
+    [TestMethod]
+    [TestProperty("BEH-01", "AC2")]
+    public void GetSpecializations_ReturnsEachSpecializationOfTheCareTreatmentsOnceInAlphabeticalOrder()
+    {
+        // Act
+        var specializations = _service.GetSpecializations();
+
+        // Assert
+        Assert.IsTrue(specializations.Contains("Chirurgie"));
+        Assert.AreEqual(1, specializations.Count(s => s == "Cardiologie"));
+        CollectionAssert.AreEqual(specializations.Order().ToList(), specializations);
+    }
 
     [TestMethod]
     [TestProperty("BEH-01", "AC3")]

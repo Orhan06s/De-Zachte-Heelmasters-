@@ -63,7 +63,7 @@ public class AccountManagementService : IAccountManagementService
             {
                 UserId = userId,
                 Name = request.Name,
-                Specialization = string.Join(", ", request.Specializations), // TODO Deze moet weg nadat afspraak ook Specializations gebruikt
+                Specialization = string.Join(", ", request.Specializations), // TODO (pepijn): Deze moet weg nadat afspraak ook Specializations gebruikt
                 Specializations = request.Specializations
                     .Distinct()
                     .Select(specialization => new EmployeeSpecialization { Specialization = specialization })
@@ -125,8 +125,10 @@ public class AccountManagementService : IAccountManagementService
             }
             else
             {
-                employee.Specialization = specializationText;
+                employee.Specialization = specializationText; // TODO (Pepijn): weghalen als het afspraak maken Specializations gebruikt
                 await _employeeRepository.UpdateAsync(employee);
+
+                await _employeeRepository.SetSpecializationsAsync(employee.EmployeeId, specializations ?? new List<string>());
             }
         }
         else
@@ -163,5 +165,10 @@ public class AccountManagementService : IAccountManagementService
     public Task<List<UserRoleOverview>> GetAllUsersAsync()
     {
         return _userRepository.GetAllUsersWithRolesAsync();
+    }
+    
+    public List<string> GetSpecializations()
+    {
+        throw new NotImplementedException();
     }
 }
