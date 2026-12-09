@@ -1,16 +1,19 @@
 using De_zachte_heelmeester.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using De_zachte_heelmeester.Data;
 
 namespace De_zachte_heelmeester.Repositories;
 
 public class UserRepository : IUserRepository
 {
     private readonly UserManager<User> _userManager;
+    private readonly ApplicationDbContext _dbContext;
 
-    public UserRepository(UserManager<User> userManager)
+    public UserRepository(UserManager<User> userManager,  ApplicationDbContext dbContext)
     {
         _userManager = userManager;
+        _dbContext = dbContext;
     }
 
     public async Task<string?> CreateAsync(string email, string password)
@@ -85,14 +88,36 @@ public class UserRepository : IUserRepository
     public async Task<List<UserRoleOverview>> GetAllUsersWithRolesAsync()
     {
         var users = await _userManager.Users.ToListAsync();
-        var result = new List<UserRoleOverview>();
 
+        // A patient has his name in Patient, not in User
+        var patientNames = await _dbContext.Patients
+            .Where(p => p.UserId != null)
+            .ToDictionaryAsync(p => p.UserId!, p => p.FirstName + " " + p.LastName);
+
+        // The specialisms per account, from the new table
+        var specializations = await _dbContext.EmployeeSpecializations
+            .Select(s => new { s.Employee.UserId, s.Specialization })
+            .ToListAsync();
+
+        var result = new List<UserRoleOverview>();
         foreach (var user in users)
         {
             var roles = await _userManager.GetRolesAsync(user);
-            result.Add(new UserRoleOverview(user.Id, user.Email ?? string.Empty, roles.ToList()));
+
+            var name = user.Name
+                       ?? patientNames.GetValueOrDefault(user.Id)
+                       ?? user.Email
+                       ?? string.Empty;
+
+            var userSpecializations = specializations
+                .Where(s => s.UserId == user.Id)
+                .Select(s => s.Specialization)
+                .Order()
+                .ToList();
+
+            result.Add(new UserRoleOverview(user.Id, name, user.Email ?? string.Empty, roles.ToList(), userSpecializations));
         }
 
-        return result;
+        return result.OrderBy(u => u.Name).ToList();
     }
 }
