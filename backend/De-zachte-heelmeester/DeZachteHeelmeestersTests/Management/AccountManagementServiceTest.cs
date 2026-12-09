@@ -60,7 +60,7 @@ public class AccountManagementServiceTest
             Email = "devries@ziekenhuis.nl",
             Password = "!Test2026",
             Role = "Specialist",
-            Specializations = new List<string> { "Cardiologie", "Interne Geneeskunde" }
+            Specializations = new List<string> { "Cardiologie", "Chirurgie" }
         };
 
         _mockUserRepository.Setup(r => r.GetByEmailAsync(request.Email)).ReturnsAsync((User?)null);
@@ -73,8 +73,9 @@ public class AccountManagementServiceTest
         Assert.AreEqual(0, errors.Count);
         _mockEmployeeRepository.Verify(r => r.AddAsync(It.Is<Employee>(e =>
             e.UserId == "user-spec-1" &&
-            e.Specialization.Contains("Cardiologie") &&
-            e.Specialization.Contains("Interne Geneeskunde"))), Times.Once);
+            e.Specializations.Count == 2 &&
+            e.Specializations.Any(s => s.Specialization == "Cardiologie") &&
+            e.Specializations.Any(s => s.Specialization == "Chirurgie"))), Times.Once);
     }
     
     [TestMethod]
