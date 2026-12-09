@@ -63,7 +63,7 @@ public class AccountManagementService : IAccountManagementService
             {
                 UserId = userId,
                 Name = request.Name,
-                Specialization = string.Join(", ", request.Specializations), // Deze moet weg nadat afspraak ook Specializations gebruikt
+                Specialization = string.Join(", ", request.Specializations), // TODO Deze moet weg nadat afspraak ook Specializations gebruikt
                 Specializations = request.Specializations
                     .Distinct()
                     .Select(specialization => new EmployeeSpecialization { Specialization = specialization })

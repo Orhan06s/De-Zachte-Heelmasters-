@@ -14,7 +14,7 @@ namespace De_zachte_heelmeester.Models
         public string Name { get; set; } = string.Empty;
 
         
-        // Oude versie, nog weghalen door pepijn, maar anders werkt zijn code niet meer.
+        // TODO Oude versie, nog weghalen door pepijn, maar anders werkt zijn code niet meer.
         [Required]
         public string Specialization { get; set; } = string.Empty;
 
