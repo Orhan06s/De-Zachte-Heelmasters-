@@ -96,10 +96,12 @@ public class AccountManagementService : IAccountManagementService
 
             if (employee == null)
             {
+                var name = await GetNameAsync(user);
+
                 await _employeeRepository.AddAsync(new Employee
                 {
                     UserId = userId,
-                    Name = user.Name ?? user.Email ?? string.Empty,
+                    Name = name,
                     Specialization = specializationText
                 });
             }
@@ -120,6 +122,22 @@ public class AccountManagementService : IAccountManagementService
         }
 
         return [];
+    }
+    
+    private async Task<string> GetNameAsync(User user)
+    {
+        if (!string.IsNullOrWhiteSpace(user.Name))
+        {
+            return user.Name;
+        }
+
+        var patient = await _patientRepository.GetByUserIdAsync(user.Id);
+        if (patient != null)
+        {
+            return $"{patient.FirstName} {patient.LastName}";
+        }
+
+        return user.Email ?? string.Empty;
     }
 
     public Task<List<UserRoleOverview>> GetAllUsersAsync()

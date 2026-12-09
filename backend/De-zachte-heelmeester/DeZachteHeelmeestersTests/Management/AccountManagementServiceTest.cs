@@ -215,6 +215,7 @@ public class AccountManagementServiceTest
         var patientUser = new User { Id = "user-pat-1", Email = "patient.arts@ziekenhuis.nl" };
         _mockUserRepository.Setup(r => r.GetByIdAsync("user-pat-1")).ReturnsAsync(patientUser);
         _mockUserRepository.Setup(r => r.GetRolesAsync("user-pat-1")).ReturnsAsync(new List<string> { "Patient" });
+        _mockEmployeeRepository.Setup(r => r.GetByUserIdAsync("user-pat-1")).ReturnsAsync((Employee?)null);
         _mockPatientRepository.Setup(r => r.GetByUserIdAsync("user-pat-1")).ReturnsAsync(new Patient { BSN = "123456782", UserId = "user-pat-1", FirstName = "Jan", LastName = "Jansen" });
 
         // Act
