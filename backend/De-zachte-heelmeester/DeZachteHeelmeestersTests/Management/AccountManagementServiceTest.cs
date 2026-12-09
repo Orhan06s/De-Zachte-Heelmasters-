@@ -215,7 +215,7 @@ public class AccountManagementServiceTest
         var patientUser = new User { Id = "user-pat-1", Email = "patient.arts@ziekenhuis.nl" };
         _mockUserRepository.Setup(r => r.GetByIdAsync("user-pat-1")).ReturnsAsync(patientUser);
         _mockUserRepository.Setup(r => r.GetRolesAsync("user-pat-1")).ReturnsAsync(new List<string> { "Patient" });
-        _mockEmployeeRepository.Setup(r => r.GetByUserIdAsync("user-pat-1")).ReturnsAsync((Employee?)null);
+        _mockPatientRepository.Setup(r => r.GetByUserIdAsync("user-pat-1")).ReturnsAsync(new Patient { BSN = "123456782", UserId = "user-pat-1", FirstName = "Jan", LastName = "Jansen" });
 
         // Act
         var errors = await _service.ChangeUserRoleAsync("user-pat-1", "Specialist", new List<string> { "Chirurgie" });
@@ -224,7 +224,7 @@ public class AccountManagementServiceTest
         Assert.AreEqual(0, errors.Count);
         _mockUserRepository.Verify(r => r.RemoveFromRolesAsync(It.IsAny<string>(), It.IsAny<IEnumerable<string>>()), Times.Never);
         _mockUserRepository.Verify(r => r.AddToRoleAsync("user-pat-1", "Specialist"), Times.Once);
-        _mockEmployeeRepository.Verify(r => r.AddAsync(It.Is<Employee>(e => e.UserId == "user-pat-1")), Times.Once);
+        _mockEmployeeRepository.Verify(r => r.AddAsync(It.Is<Employee>(e => e.UserId == "user-pat-1" && e.Name == "Jan Jansen")), Times.Once);
     }
     
     [TestMethod]
