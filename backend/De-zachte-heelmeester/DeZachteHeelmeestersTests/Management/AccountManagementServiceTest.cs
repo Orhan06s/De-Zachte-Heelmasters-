@@ -175,6 +175,24 @@ public class AccountManagementServiceTest
         Assert.IsTrue(errors.Any(e => e.Field == "specializations"));
         _mockUserRepository.Verify(r => r.CreateStaffAccountAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
+    
+    [TestMethod]
+    [TestProperty("BEH-01", "AC2")]
+    public async Task ChangeUserRoleAsync_UnknownSpecialization_ReturnsSpecializationsErrorAndChangesNothing()
+    {
+        // Arrange
+        var user = new User { Id = "user-emp-1", Email = "medewerker@ziekenhuis.nl", Name = "Sanne de Boer" };
+        _mockUserRepository.Setup(r => r.GetByIdAsync("user-emp-1")).ReturnsAsync(user);
+        _mockUserRepository.Setup(r => r.GetRolesAsync("user-emp-1")).ReturnsAsync(new List<string> { "Medewerker" });
+
+        // Act
+        var errors = await _service.ChangeUserRoleAsync("user-emp-1", "Specialist", new List<string> { "Cardiologie", "Neurologie" });
+
+        // Assert
+        Assert.IsTrue(errors.Any(e => e.Field == "specializations"));
+        _mockUserRepository.Verify(r => r.RemoveFromRolesAsync(It.IsAny<string>(), It.IsAny<IEnumerable<string>>()), Times.Never);
+        _mockUserRepository.Verify(r => r.AddToRoleAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
 
     [TestMethod]
     [TestProperty("BEH-01", "AC3")]
