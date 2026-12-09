@@ -197,6 +197,11 @@ public class AccountManagementService : IAccountManagementService
         {
             users = users.Where(user => user.Roles.Contains(filter.Role)).ToList();
         }
+        
+        if (!string.IsNullOrWhiteSpace(filter.Specialization))
+        {
+            users = users.Where(user => user.Specializations.Contains(filter.Specialization)).ToList();
+        }
 
         return users;
     }
