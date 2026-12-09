@@ -139,7 +139,7 @@ public class AccountManagementServiceTest
         _mockEmployeeRepository.Verify(r => r.AddAsync(It.Is<Employee>(e =>
             e.UserId == "user-emp-1" &&
             e.Name == "Sanne de Boer" &&
-            e.Specialization.Contains("Neurologie"))), Times.Once);
+            e.Specializations.Any(s => s.Specialization == "Neurologie"))), Times.Once);
     }
     
     [TestMethod]
