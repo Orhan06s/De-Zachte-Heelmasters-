@@ -33,6 +33,12 @@ public class AccountManagementService : IAccountManagementService
             return [new AccountError("specializations", "Kies minimaal één specialisme.")];
         }
         
+        var knownSpecializations = GetSpecializations();
+        if (request.Specializations.Any(specialization => !knownSpecializations.Contains(specialization)))
+        {
+            return [new AccountError("specializations", "Kies alleen specialismen uit de lijst.")];
+        }
+        
         if (string.IsNullOrWhiteSpace(request.Email) || !new EmailAddressAttribute().IsValid(request.Email))
         {
             return [new AccountError("email", "Vul een geldig e-mailadres in.")];
