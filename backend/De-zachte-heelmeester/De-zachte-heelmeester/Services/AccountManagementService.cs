@@ -93,6 +93,12 @@ public class AccountManagementService : IAccountManagementService
         {
             return [new AccountError("specializations", "Kies minimaal één specialisme.")];
         }
+        
+        var knownSpecializations = GetSpecializations();
+        if ((specializations ?? []).Any(specialization => !knownSpecializations.Contains(specialization)))
+        {
+            return [new AccountError("specializations", "Kies alleen specialismen uit de lijst.")];
+        }
 
         var user = await _userRepository.GetByIdAsync(userId);
         if (user == null)
