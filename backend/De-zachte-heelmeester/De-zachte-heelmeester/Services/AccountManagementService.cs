@@ -26,6 +26,11 @@ public class AccountManagementService : IAccountManagementService
         {
             return [new AccountError("role", "Kies een rol: huisarts, specialist of administratief medewerker.")];
         }
+
+        if (request.Role == "Specialist" && request.Specializations.Count == 0)
+        {
+            return [new AccountError("specializations", "Kies minimaal één specialisme.")];
+        }
         
         if (string.IsNullOrWhiteSpace(request.Email) || !new EmailAddressAttribute().IsValid(request.Email))
         {
