@@ -117,6 +117,30 @@ public class AccountManagementServiceTest
         _mockUserRepository.Verify(r => r.RemoveFromRolesAsync(It.IsAny<string>(), It.IsAny<IEnumerable<string>>()), Times.Never);
         _mockUserRepository.Verify(r => r.AddToRoleAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
+    
+    [TestMethod]
+    [TestProperty("BEH-01", "AC2")]
+    public async Task ChangeUserRoleAsync_FormerSpecialistBecomesSpecialistAgain_SetsNewSpecializationsOnSameEmployee()
+    {
+        // Arrange
+        var user = new User { Id = "user-spec-1", Email = "devries@ziekenhuis.nl", Name = "Dr. De Vries" };
+        var employee = new Employee { EmployeeId = 7, UserId = "user-spec-1", Name = "Dr. De Vries", Specialization = "" };
+
+        _mockUserRepository.Setup(r => r.GetByIdAsync("user-spec-1")).ReturnsAsync(user);
+        _mockUserRepository.Setup(r => r.GetRolesAsync("user-spec-1")).ReturnsAsync(new List<string> { "Medewerker" });
+        _mockEmployeeRepository.Setup(r => r.GetByUserIdAsync("user-spec-1")).ReturnsAsync(employee);
+
+        // Act
+        var errors = await _service.ChangeUserRoleAsync("user-spec-1", "Specialist", new List<string> { "Cardiologie", "Chirurgie" });
+
+        // Assert
+        Assert.AreEqual(0, errors.Count);
+        _mockEmployeeRepository.Verify(r => r.SetSpecializationsAsync(7, It.Is<IEnumerable<string>>(list =>
+            list.Count() == 2 &&
+            list.Contains("Cardiologie") &&
+            list.Contains("Chirurgie"))), Times.Once);
+        _mockEmployeeRepository.Verify(r => r.AddAsync(It.IsAny<Employee>()), Times.Never);
+    }
 
     [TestMethod]
     [TestProperty("BEH-01", "AC3")]
