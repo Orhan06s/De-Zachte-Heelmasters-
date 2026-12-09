@@ -11,7 +11,7 @@ export const useAppointmentStore = defineStore('appointments', () => {
   const loading = ref(false)
   const error = ref(null)
   const bookedSlot = ref(null)
-    // AFS-04: the appointments of the logged-in patient
+  // AFS-04: the appointments of the logged-in patient
   const myAppointments = ref([])
 
   // The referrals of the logged-in patient (AFS-01 AC4: none means a message)
@@ -35,14 +35,16 @@ export const useAppointmentStore = defineStore('appointments', () => {
   // The month that was asked last, so after a taken moment the same month is shown again
   let lastPeriod = null
 
-  // The free moments for a referral from one date up to and including another, for example one month (AFS-01 AC1)
-  async function fetchSlots(referralId, from, to) {
+  // The free moments for a referral from one date up to and including another, for example one month (AFS-01 AC1).
+  // AFS-04: with reschedule the own appointment of this referral does not block the moments.
+  async function fetchSlots(referralId, from, to, reschedule = false) {
     loading.value = true
     error.value = null
     bookedSlot.value = null
     lastPeriod = { from, to }
+    const params = reschedule ? { referralId, from, to, reschedule: true } : { referralId, from, to }
     try {
-      const response = await api.get('/api/appointments/available', { params: { referralId, from, to } })
+      const response = await api.get('/api/appointments/available', { params })
       slots.value = response.data
     } catch (e) {
       slots.value = []
@@ -82,6 +84,7 @@ export const useAppointmentStore = defineStore('appointments', () => {
       loading.value = false
     }
   }
+
   // AFS-04: the appointments of the logged-in patient, with canChange per appointment
   async function fetchMyAppointments() {
     loading.value = true
@@ -127,9 +130,9 @@ export const useAppointmentStore = defineStore('appointments', () => {
       return true
     } catch (e) {
       const message = errorMessage(e)
-      // Someone else was first: load the free moments again, like when booking
+      // Someone else was first: load the free moments again, still for rescheduling
       if (e.response?.status === 409 && lastPeriod) {
-        await fetchSlots(referralId, lastPeriod.from, lastPeriod.to)
+        await fetchSlots(referralId, lastPeriod.from, lastPeriod.to, true)
       }
       error.value = message
       return false
@@ -137,5 +140,9 @@ export const useAppointmentStore = defineStore('appointments', () => {
       loading.value = false
     }
   }
-  return { referrals, slots, loading, error, bookedSlot, fetchReferrals, fetchSlots, book, myAppointments, fetchMyAppointments, cancel, reschedule }
+
+  return {
+    referrals, slots, loading, error, bookedSlot, myAppointments,
+    fetchReferrals, fetchSlots, book, fetchMyAppointments, cancel, reschedule,
+  }
 })

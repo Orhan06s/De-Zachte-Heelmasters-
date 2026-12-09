@@ -37,8 +37,11 @@ const selectedSpecialistId = ref(null)
 const cells = computed(() => buildMonth(month.value, store.slots, today))
 const monthHasFreeTimes = computed(() => cells.value.some((cell) => cell.status === 'free'))
 const times = computed(() => (selectedDate.value ? uniqueTimes(store.slots, selectedDate.value) : []))
-// AFS-01 AC6: the appointments the patient already has on the chosen day
-const ownAppointments = computed(() => (selectedDate.value ? ownAppointmentsOn(store.referrals, selectedDate.value) : []))
+// AFS-01 AC6: the appointments the patient already has on the chosen day.
+// AFS-04: the appointment that is being rescheduled does not count.
+const ownAppointments = computed(() =>
+  selectedDate.value ? ownAppointmentsOn(store.referrals, selectedDate.value, rescheduleId ? referralId : null) : [],
+)
 
 // The specialists who are free at the chosen time. With one specialist he is chosen straight away.
 const specialists = computed(() =>
@@ -54,8 +57,9 @@ const chosenSlot = computed(() => {
 onMounted(async () => {
   store.bookedSlot = null
   await store.fetchReferrals() // for the name of the referral, also after a page refresh
-  // AFS-01 AC5: a referral with an appointment gets no calendar, so the free moments are not needed
-  if (!referral.value?.hasAppointment) {
+  // AFS-01 AC5: a referral with an appointment gets no calendar, so the free moments are not needed.
+  // AFS-04: when rescheduling the referral has an appointment, and the calendar is needed.
+  if (!referral.value?.hasAppointment || rescheduleId) {
     await loadMonth()
   }
 })
@@ -64,7 +68,7 @@ async function loadMonth() {
   selectedDate.value = null
   selectTime(null)
   const { from, to } = monthRange(month.value)
-  await store.fetchSlots(referralId, from, to)
+  await store.fetchSlots(referralId, from, to, rescheduleId !== null)
 }
 
 async function changeMonth(count) {
@@ -133,8 +137,9 @@ async function saveAppointment() {
         <RouterLink v-else :to="{ name: 'patient-start' }" class="app-button">Naar de startpagina</RouterLink>
       </section>
 
-      <!-- AFS-01 AC5: this referral already has an appointment, for example when the patient opens an old link -->
-      <section v-else-if="referral?.hasAppointment" class="app-card confirmation" role="status">
+      <!-- AFS-01 AC5: this referral already has an appointment, for example when the patient opens an old link.
+           AFS-04: when rescheduling the calendar is shown anyway. -->
+      <section v-else-if="referral?.hasAppointment && !rescheduleId" class="app-card confirmation" role="status">
         <p>Je hebt voor deze doorverwijzing al een afspraak:</p>
         <p class="summary-title">{{ formatPlannedAppointment(referral.plannedAppointment) }}</p>
         <RouterLink :to="{ name: 'patient-start' }" class="app-button">Naar de startpagina</RouterLink>
