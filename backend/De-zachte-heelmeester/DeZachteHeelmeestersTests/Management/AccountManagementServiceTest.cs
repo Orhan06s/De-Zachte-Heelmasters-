@@ -154,6 +154,27 @@ public class AccountManagementServiceTest
         Assert.AreEqual(1, specializations.Count(s => s == "Cardiologie"));
         CollectionAssert.AreEqual(specializations.Order().ToList(), specializations);
     }
+    
+    [TestMethod]
+    [TestProperty("BEH-01", "AC2")]
+    public async Task CreateEmployeeAccountAsync_UnknownSpecialization_ReturnsSpecializationsErrorAndCreatesNothing()
+    {
+        var request = new CreateAccountRequest
+        {
+            Name = "Dr. De Vries",
+            Email = "devries@ziekenhuis.nl",
+            Password = "!Test2026",
+            Role = "Specialist",
+            Specializations = new List<string> { "Cardiologie", "Neurologie" }
+        };
+
+        // Act
+        var errors = await _service.CreateEmployeeAccountAsync(request);
+
+        // Assert
+        Assert.IsTrue(errors.Any(e => e.Field == "specializations"));
+        _mockUserRepository.Verify(r => r.CreateStaffAccountAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
 
     [TestMethod]
     [TestProperty("BEH-01", "AC3")]
