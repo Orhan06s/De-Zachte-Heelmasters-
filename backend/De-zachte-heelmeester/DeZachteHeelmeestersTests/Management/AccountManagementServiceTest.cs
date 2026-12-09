@@ -371,6 +371,22 @@ public class AccountManagementServiceTest
         _mockUserRepository.Verify(r => r.CreateStaffAccountAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
     
+    [TestMethod]
+    [TestProperty("BEH-01", "Filter")]
+    public async Task GetAllUsersAsync_FilterOnSpecialization_ReturnsOnlySpecialistsWithThatSpecialization()
+    {
+        // Arrange
+        SetupOverview();
+        var filter = new UserFilter { Specialization = "Cardiologie" };
+
+        // Act
+        var users = await _service.GetAllUsersAsync(filter);
+
+        // Assert
+        Assert.AreEqual(1, users.Count);
+        Assert.AreEqual("user-1", users[0].Id);
+    }
+    
     private void SetupOverview()
     {
         _mockUserRepository.Setup(r => r.GetAllUsersWithRolesAsync()).ReturnsAsync(
