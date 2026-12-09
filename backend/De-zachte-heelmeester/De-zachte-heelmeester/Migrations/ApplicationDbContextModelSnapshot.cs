@@ -841,6 +841,20 @@ namespace De_zachte_heelmeester.Migrations
                     b.ToTable("Employees");
                 });
 
+            modelBuilder.Entity("De_zachte_heelmeester.Models.EmployeeSpecialization", b =>
+                {
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Specialization")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("EmployeeId", "Specialization");
+
+                    b.ToTable("EmployeeSpecializations");
+                });
+
             modelBuilder.Entity("De_zachte_heelmeester.Models.LoginLink", b =>
                 {
                     b.Property<int>("LoginLinkId")
@@ -1244,6 +1258,17 @@ namespace De_zachte_heelmeester.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("De_zachte_heelmeester.Models.EmployeeSpecialization", b =>
+                {
+                    b.HasOne("De_zachte_heelmeester.Models.Employee", "Employee")
+                        .WithMany("Specializations")
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Employee");
+                });
+
             modelBuilder.Entity("De_zachte_heelmeester.Models.LoginLink", b =>
                 {
                     b.HasOne("De_zachte_heelmeester.Models.User", "User")
@@ -1359,6 +1384,8 @@ namespace De_zachte_heelmeester.Migrations
 
             modelBuilder.Entity("De_zachte_heelmeester.Models.Employee", b =>
                 {
+                    b.Navigation("Specializations");
+
                     b.Navigation("TimeSlots");
                 });
 

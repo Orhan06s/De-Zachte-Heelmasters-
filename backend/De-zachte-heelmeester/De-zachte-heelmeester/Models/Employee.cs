@@ -13,6 +13,8 @@ namespace De_zachte_heelmeester.Models
         [Required]
         public string Name { get; set; } = string.Empty;
 
+        
+        // Oude versie, nog weghalen door pepijn, maar anders werkt zijn code niet meer.
         [Required]
         public string Specialization { get; set; } = string.Empty;
 
@@ -23,5 +25,8 @@ namespace De_zachte_heelmeester.Models
 
         public ICollection<TimeSlot> TimeSlots { get; set; }
             = new List<TimeSlot>();
+        
+        public ICollection<EmployeeSpecialization> Specializations { get; set; }
+            = new List<EmployeeSpecialization>();
     }
 }
