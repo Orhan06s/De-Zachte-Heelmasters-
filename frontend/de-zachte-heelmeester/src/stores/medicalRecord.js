@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/services/api.js'
 import { errorMessage } from '@/utils/errorMessage.js'
-import { attachmentErrorMesage } from '@/utils/medicalRecord.js'
+import { attachmentErrorMessage } from '@/utils/medicalRecord.js'
 
 export const useMedicalRecordStore = defineStore('medicalRecord', () => {
   const entries = ref([])
@@ -38,7 +38,7 @@ export const useMedicalRecordStore = defineStore('medicalRecord', () => {
       setTimeout(() => URL.revokeObjectURL(url), 60000)
       return true
     } catch (e) {
-      error.value = await attachmentErrorMesage(e)
+      error.value = await attachmentErrorMessage(e)
       return false
     }
   }
