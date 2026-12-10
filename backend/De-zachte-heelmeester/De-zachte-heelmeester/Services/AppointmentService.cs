@@ -53,7 +53,11 @@ public class AppointmentService : IAppointmentService
                     r.CareTreatment.Specialization,
                     r.CareTreatment.DurationQuarters * 15,
                     appointment != null,
-                    appointment == null ? null : ToPlannedAppointment(appointment));
+                    appointment == null ? null : ToPlannedAppointment(appointment),
+                    r.Explanation,
+                    r.Attachments
+                        .Select(a => new ReferralAttachmentResponse(a.ReferralAttachmentId, a.FileName, a.ContentType, a.Size))
+                        .ToList());
             })
             .ToList();
     }
