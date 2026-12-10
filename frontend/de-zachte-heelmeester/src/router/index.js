@@ -7,6 +7,7 @@ import MakeAppointmentView from '@/views/MakeAppointmentView.vue'
 import MyAppointmentsView from '@/views/MyAppointmentsView.vue'
 import PatientDossierView from '@/views/PatientDossierView.vue'
 import PlanningView from '@/views/PlanningView.vue'
+import MedicalRecordView from '@/views/MedicalRecordView.vue'
 import { useAuthStore } from '@/stores/auth.js'
 import { startPageFor, hasAccess } from '@/utils/startPage.js'
 
@@ -38,6 +39,12 @@ const router = createRouter({
       path: '/patient/afspraak-maken/:referralId',
       name: 'choose-moment',
       component: MakeAppointmentView,
+      meta: { roles: ['Patient'] },
+    },
+    {
+      path: '/patient/dossier',
+      name: 'medical-record',
+      component: MedicalRecordView,
       meta: { roles: ['Patient'] },
     },
     {
