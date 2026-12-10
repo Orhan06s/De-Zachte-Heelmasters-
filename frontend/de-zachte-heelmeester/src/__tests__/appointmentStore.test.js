@@ -113,8 +113,27 @@ describe('book', () => {
 
     await store.book(1, slot)
 
-    expect(api.get).toHaveBeenLastCalledWith('/api/appointments/available', {
+    expect(api.get).toHaveBeenCalledWith('/api/appointments/available', {
       params: { referralId: 1, from: '2026-12-01', to: '2026-12-31' },
     })
+  })
+
+  // AFS-01 AC5: the referral got an appointment in another screen, so the page can show when that appointment is
+  it('after a refused booking it asks the referrals again', async () => {
+    const planned = { date: '2026-12-14', startTime: '10:00', endTime: '10:45', specialistName: 'Test Cardioloog' }
+    const usedReferral = { referralId: 1, careCode: 'Z0001', description: 'Consult hart', hasAppointment: true, plannedAppointment: planned }
+    api.get.mockImplementation((url) =>
+      Promise.resolve({ data: url === '/api/appointments/referrals' ? [usedReferral] : [] }),
+    )
+    api.post.mockRejectedValue(apiError(409, 'Voor deze doorverwijzing heb je al een afspraak.'))
+    const store = useAppointmentStore()
+    await store.fetchSlots(1, '2026-12-01', '2026-12-31')
+
+    const booked = await store.book(1, slot)
+
+    expect(booked).toBe(false)
+    expect(api.get).toHaveBeenCalledWith('/api/appointments/referrals')
+    expect(store.referrals).toEqual([usedReferral])
+    expect(store.error).toBe('Voor deze doorverwijzing heb je al een afspraak.')
   })
 })

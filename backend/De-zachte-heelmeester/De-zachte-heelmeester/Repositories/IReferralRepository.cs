@@ -6,4 +6,6 @@ public interface IReferralRepository
 {
     Task<Referral?> GetByIdAsync(int referralId);
     Task<List<Referral>> GetByPatientBsnAsync(string bsn);
+    Task<bool> HasActiveAppointmentAsync(int referralId);
+    Task<List<Appointment>> GetActiveAppointmentsAsync(string bsn);
 }

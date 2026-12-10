@@ -1,9 +1,11 @@
+
 using De_zachte_heelmeester.Data;
 using De_zachte_heelmeester.Models;
 using De_zachte_heelmeester.Repositories;
 using De_zachte_heelmeester.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace De_zachte_heelmeester
 {
@@ -62,11 +64,22 @@ namespace De_zachte_heelmeester
 
             builder.Services.AddDataProtection();
 
-            // Role login services (LOG-05)
-            builder.Services.AddScoped<IUserRoleProvider, IdentityUserRoleProvider>();
-            builder.Services.AddScoped<RoleLoginService>();
+                       // LOG-04: login codes
+            builder.Services.AddSingleton(TimeProvider.System);
+            builder.Services.AddScoped<ILoginCodeRepository, LoginCodeRepository>();
+            builder.Services.AddScoped<ILoginCodeService, LoginCodeService>();
+            builder.Services.Configure<TestDataOptions>(builder.Configuration.GetSection("TestData"));
 
-            // Repositories and domain services
+            // Real email when a mail server is set, otherwise the email goes into the database
+            builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
+            builder.Services.AddScoped<IMailService>(services =>
+            {
+                var smtp = services.GetRequiredService<IOptions<SmtpOptions>>().Value;
+                return string.IsNullOrEmpty(smtp.Host)
+                    ? ActivatorUtilities.CreateInstance<DatabaseMailService>(services)
+                    : ActivatorUtilities.CreateInstance<SmtpMailService>(services);
+            });
+            
             builder.Services.AddScoped<IPatientRepository, PatientRepository>();
             builder.Services.AddScoped<IUserRepository, UserRepository>();
             builder.Services.AddScoped<IRegistrationService, RegistrationService>();
@@ -75,8 +88,8 @@ namespace De_zachte_heelmeester
             builder.Services.AddScoped<IReferralRepository, ReferralRepository>();
             builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
             builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+            builder.Services.Configure<LoginOptions>(builder.Configuration.GetSection("Login"));
             builder.Services.AddScoped<IPlanningService, PlanningService>();
-            builder.Services.AddSingleton(TimeProvider.System);
 
             builder.Services.AddCors(options =>
             {
@@ -87,10 +100,9 @@ namespace De_zachte_heelmeester
                         .AllowAnyMethod();
                 });
             });
-
             var app = builder.Build();
 
-            // Database: migrations only locally (online the pipeline does this), roles always
+             // Database: migrations only locally (online the pipeline does this), roles always
             using (var scope = app.Services.CreateScope())
             {
                 var context = scope.ServiceProvider
@@ -105,7 +117,7 @@ namespace De_zachte_heelmeester
 
                 await DbSeeder.SeedAsync(context, roleManager);
 
-                // Test data: locally, and on acceptatie when TestData:Password is set there.
+                                // Test data: locally, and on acceptatie when TestData:Password is set there.
                 // Never set TestData:Password on production. The password is not in the code.
                 var testPassword = app.Configuration[DbSeeder.TestPasswordSetting];
 
@@ -124,7 +136,6 @@ namespace De_zachte_heelmeester
                     app.Logger.LogWarning("No test data: set {Setting} with dotnet user-secrets (see DbSeeder).", DbSeeder.TestPasswordSetting);
                 }
             }
-
             // Configure HTTP request pipeline
             if (app.Environment.IsDevelopment())
             {

@@ -6,9 +6,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>De_zachte_heelmeester</RootNamespace>
     <UserSecretsId>516c07f6-9fd4-4da5-b1de-73bae72f26fb</UserSecretsId>
-  </PropertyGroup>
+    </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="MailKit" Version="4.8.0" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.9" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10">

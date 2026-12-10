@@ -67,12 +67,19 @@ export function buildMonth(month, slots, today) {
   return cells
 }
 
-// Every free time of the day once, with how many specialists are free at that time
+// Every free time of the day once, with how many specialists are free at that time.
+// AFS-01 AC6: overlapsOwnAppointment is true when the patient already has an appointment at that time.
 export function uniqueTimes(slots, date) {
   const times = new Map()
   for (const slot of slots.filter((s) => s.date === date)) {
-    const time = times.get(slot.startTime) ?? { startTime: slot.startTime, endTime: slot.endTime, specialistCount: 0 }
+    const time = times.get(slot.startTime) ?? {
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+      specialistCount: 0,
+      overlapsOwnAppointment: false,
+    }
     time.specialistCount++
+    time.overlapsOwnAppointment = time.overlapsOwnAppointment || slot.overlapsOwnAppointment === true
     times.set(slot.startTime, time)
   }
   return [...times.values()].sort((a, b) => a.startTime.localeCompare(b.startTime))
@@ -83,6 +90,41 @@ export function specialistsAt(slots, date, startTime) {
   return slots
     .filter((slot) => slot.date === date && slot.startTime === startTime)
     .sort((a, b) => a.specialistName.localeCompare(b.specialistName))
+}
+
+// What a screen reader says for a time button. A time that overlaps with an own appointment says why it cannot be chosen.
+export function timeLabel(time) {
+  if (time.overlapsOwnAppointment) {
+    return `${time.startTime} tot ${time.endTime}, je hebt dan al een afspraak`
+  }
+  const who = time.specialistCount === 1 ? '1 specialist vrij' : `${time.specialistCount} specialisten vrij`
+  return `${time.startTime} tot ${time.endTime}, ${who}`
+}
+
+// AFS-01 AC5: with one referral without an appointment the patient goes straight to the calendar.
+// A referral with an appointment stays in the list, so the patient sees why he cannot choose it.
+export function referralToOpenDirectly(referrals) {
+  if (referrals.length === 1 && !referrals[0].hasAppointment) {
+    return referrals[0].referralId
+  }
+  return null
+}
+
+// AFS-01 AC5: when and where the appointment of a referral is, for example "maandag 14 december, 10:00 tot 10:45 bij Test Cardioloog"
+export function formatPlannedAppointment(planned) {
+  return `${formatDay(planned.date)}, ${planned.startTime} tot ${planned.endTime} bij ${planned.specialistName}`
+}
+
+// AFS-01 AC6: the own appointments on one day, in order of time, to show above the times of that day
+export function ownAppointmentsOn(referrals, date) {
+  return referrals
+    .filter((referral) => referral.plannedAppointment?.date === date)
+    .map((referral) => ({
+      startTime: referral.plannedAppointment.startTime,
+      endTime: referral.plannedAppointment.endTime,
+      title: `${referral.careCode} ${referral.description}`,
+    }))
+    .sort((a, b) => a.startTime.localeCompare(b.startTime))
 }
 
 // Morning and afternoon, so a long list of times is easier to read

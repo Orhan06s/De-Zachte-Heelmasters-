@@ -8,6 +8,7 @@ import PlanningView from '@/views/PlanningView.vue'
 import { useAuthStore } from '@/stores/auth.js'
 import { startPageFor, hasAccess } from '@/utils/startPage.js'
 
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [

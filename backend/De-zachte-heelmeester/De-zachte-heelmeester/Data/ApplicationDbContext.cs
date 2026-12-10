@@ -19,6 +19,8 @@ namespace De_zachte_heelmeester.Data
         public DbSet<TimeSlot> TimeSlots => Set<TimeSlot>();
         public DbSet<Appointment> Appointments => Set<Appointment>();
         public DbSet<UserSession> UserSessions => Set<UserSession>();
+        public DbSet<LoginCode> LoginCodes => Set<LoginCode>();
+        public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
         public DbSet<Referral> Referrals => Set<Referral>();
         public DbSet<CareTreatment> CareTreatments => Set<CareTreatment>();
 
@@ -151,6 +153,13 @@ namespace De_zachte_heelmeester.Data
                 .Property(s => s.RefreshTokenHash)
                 .HasMaxLength(256)
                 .IsRequired();
+
+             // ApplicationUser - LoginCode (1 to many)
+            builder.Entity<LoginCode>()
+                .HasOne(c => c.User)
+                .WithMany()
+                .HasForeignKey(c => c.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }
