@@ -12,32 +12,33 @@ namespace De_zachte_heelmeester.Controllers;
 public class AuthController : ControllerBase
 {
     private const string InvalidCredentialsMessage = "Het e-mailadres of het wachtwoord klopt niet.";
-    private const string CheckEmailMessage = "We hebben je een e-mail gestuurd met een link om in te loggen. De link is 5 minuten geldig.";
-    private const string ExpiredLinkMessage = "De link is verlopen. Log opnieuw in.";
-    private const string InvalidLinkMessage = "De link is ongeldig. Log opnieuw in.";
+    private const string CheckEmailMessage = "We hebben je een e-mail gestuurd met een code. Vul de code hieronder in. De code is 5 minuten geldig.";
+    private const string WrongCodeMessage = "De code klopt niet. Probeer het opnieuw.";
+    private const string ExpiredCodeMessage = "De code is verlopen. Log opnieuw in.";
+    private const string InvalidCodeMessage = "Deze code werkt niet meer. Log opnieuw in.";
 
     private readonly UserManager<User> _userManager;
     private readonly SignInManager<User> _signInManager;
-    private readonly ILoginLinkService _loginLinks;
+    private readonly ILoginCodeService _loginCodes;
     private readonly LoginOptions _loginOptions;
 
     public AuthController(
         UserManager<User> userManager,
         SignInManager<User> signInManager,
-        ILoginLinkService loginLinks,
+        ILoginCodeService loginCodes,
         IOptions<LoginOptions> loginOptions)
     {
         _userManager = userManager;
         _signInManager = signInManager;
-        _loginLinks = loginLinks;
+        _loginCodes = loginCodes;
         _loginOptions = loginOptions.Value;
     }
 
     /// <summary>
     /// Logs the user in with email address and password and returns the user's roles.
-    /// With email verification on, the user gets an email with a link instead (LOG-04).
+    /// With email verification on, the user gets an email with a code instead (LOG-04).
     /// </summary>
-    /// <response code="200">Logged in, or the email with the link is sent.</response>
+    /// <response code="200">Logged in, or the email with the code is sent.</response>
     /// <response code="401">The email address or password is incorrect.</response>
     [HttpPost("login")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -59,7 +60,7 @@ public class AuthController : ControllerBase
                 return Unauthorized(new { message = InvalidCredentialsMessage });
             }
 
-            await _loginLinks.SendLinkAsync(user.Id, user.Email!, _loginOptions.VerifyUrl);
+            await _loginCodes.SendCodeAsync(user.Id, user.Email!);
             return Ok(new { verificationRequired = true, message = CheckEmailMessage });
         }
 
@@ -74,31 +75,37 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Checks the link from the email and logs the user in (LOG-04).
+    /// Checks the code from the email and logs the user in (LOG-04).
     /// </summary>
     /// <response code="200">Logged in. The authentication cookie is set.</response>
-    /// <response code="400">The link is expired or invalid.</response>
-    [HttpPost("verify-link")]
+    /// <response code="400">The code is wrong, expired or no longer usable.
+    /// With logInAgain = true the user has to log in again for a new code.</response>
+    [HttpPost("verify-code")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> VerifyLink([FromBody] VerifyLinkRequest request)
+    public async Task<IActionResult> VerifyCode([FromBody] VerifyCodeRequest request)
     {
-        var result = await _loginLinks.VerifyLinkAsync(request.Token);
-
-        if (result.Status == LoginLinkStatus.Expired)
-        {
-            return BadRequest(new { message = ExpiredLinkMessage });
-        }
-
-        if (result.Status != LoginLinkStatus.Success)
-        {
-            return BadRequest(new { message = InvalidLinkMessage });
-        }
-
-        var user = await _userManager.FindByIdAsync(result.UserId!);
+        var user = await _userManager.FindByEmailAsync(request.Email);
         if (user == null)
         {
-            return BadRequest(new { message = InvalidLinkMessage });
+            return BadRequest(new { message = InvalidCodeMessage, logInAgain = true });
+        }
+
+        var status = await _loginCodes.VerifyCodeAsync(user.Id, request.Code);
+
+        if (status == LoginCodeStatus.WrongCode)
+        {
+            return BadRequest(new { message = WrongCodeMessage, logInAgain = false });
+        }
+
+        if (status == LoginCodeStatus.Expired)
+        {
+            return BadRequest(new { message = ExpiredCodeMessage, logInAgain = true });
+        }
+
+        if (status != LoginCodeStatus.Success)
+        {
+            return BadRequest(new { message = InvalidCodeMessage, logInAgain = true });
         }
 
         await _signInManager.SignInAsync(user, isPersistent: false);

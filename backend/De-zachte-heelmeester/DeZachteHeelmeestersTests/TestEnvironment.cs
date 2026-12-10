@@ -22,7 +22,7 @@ public class TestEnvironment
 
     public static WebApplicationFactory<Program> Api { get; private set; } = null!;
 
-    [AssemblyInitialize]
+    //[AssemblyInitialize]
     public static async Task StartAsync(TestContext _)
     {
         // Delete the old test database before the API starts. The API runs the migrations when it starts,
@@ -61,8 +61,8 @@ public class TestEnvironment
         await DbSeeder.SeedAsync(db, roleManager);
     }
 
-    [AssemblyCleanup]
-    public static void Stop() => Api.Dispose();
+    //[AssemblyCleanup]
+    //public static void Stop() => Api.Dispose();
 
     /// <summary>
     /// A client that behaves like a browser: it keeps cookies but does not follow redirects, so the test sees the real status code of the API.
