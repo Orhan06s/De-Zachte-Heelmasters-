@@ -19,7 +19,7 @@ namespace De_zachte_heelmeester.Data
         public DbSet<TimeSlot> TimeSlots => Set<TimeSlot>();
         public DbSet<Appointment> Appointments => Set<Appointment>();
         public DbSet<UserSession> UserSessions => Set<UserSession>();
-        public DbSet<LoginLink> LoginLinks => Set<LoginLink>();
+        public DbSet<LoginCode> LoginCodes => Set<LoginCode>();
         public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
         public DbSet<Referral> Referrals => Set<Referral>();
         public DbSet<CareTreatment> CareTreatments => Set<CareTreatment>();
@@ -154,16 +154,12 @@ namespace De_zachte_heelmeester.Data
                 .HasMaxLength(256)
                 .IsRequired();
 
-            // ApplicationUser - LoginLink (1 to many)
-            builder.Entity<LoginLink>()
-                .HasOne(l => l.User)
+             // ApplicationUser - LoginCode (1 to many)
+            builder.Entity<LoginCode>()
+                .HasOne(c => c.User)
                 .WithMany()
-                .HasForeignKey(l => l.UserId)
+                .HasForeignKey(c => c.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
-
-            builder.Entity<LoginLink>()
-                .HasIndex(l => l.TokenHash)
-                .IsUnique();
         }
     }
 }

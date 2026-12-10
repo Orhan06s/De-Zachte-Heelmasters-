@@ -841,21 +841,24 @@ namespace De_zachte_heelmeester.Migrations
                     b.ToTable("Employees");
                 });
 
-            modelBuilder.Entity("De_zachte_heelmeester.Models.LoginLink", b =>
+            modelBuilder.Entity("De_zachte_heelmeester.Models.LoginCode", b =>
                 {
-                    b.Property<int>("LoginLinkId")
+                    b.Property<int>("LoginCodeId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LoginLinkId"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LoginCodeId"));
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("TokenHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("UsedAt")
                         .HasColumnType("datetime2");
@@ -864,14 +867,11 @@ namespace De_zachte_heelmeester.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
-                    b.HasKey("LoginLinkId");
-
-                    b.HasIndex("TokenHash")
-                        .IsUnique();
+                    b.HasKey("LoginCodeId");
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("LoginLinks");
+                    b.ToTable("LoginCodes");
                 });
 
             modelBuilder.Entity("De_zachte_heelmeester.Models.Patient", b =>
@@ -1240,7 +1240,7 @@ namespace De_zachte_heelmeester.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("De_zachte_heelmeester.Models.LoginLink", b =>
+            modelBuilder.Entity("De_zachte_heelmeester.Models.LoginCode", b =>
                 {
                     b.HasOne("De_zachte_heelmeester.Models.User", "User")
                         .WithMany()
