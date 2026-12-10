@@ -224,7 +224,7 @@ public class AppointmentServiceTest
     
     [TestMethod]
     [TestProperty("VWZ-01", "AC2")]
-    public async Task GetReferralsAsync_WithExplanationAndAttachment_ReturnsBoth()
+    public async Task TC_VWZ_02_GetReferralsAsync_WithExplanationAndAttachment_ReturnsBoth()
     {
         // Arrange: the huisarts added an explanation and one PDF
         var referral = CardiologyReferral();
