@@ -10,7 +10,7 @@ public class AttachmentValidatorTest
 
     [TestMethod]
     [TestProperty("VWZ-01", "Bijlage")]
-    public void Validate_PdfOfOneMegabyte_ReturnsNoErrors()
+    public void TC_VWZ_02_Validate_PdfOfOneMegabyte_ReturnsNoErrors()
     {
         // Arrange
         var attachments = new List<AttachmentInfo>
@@ -27,7 +27,7 @@ public class AttachmentValidatorTest
 
     [TestMethod]
     [TestProperty("VWZ-01", "Bijlage")]
-    public void Validate_NoAttachments_ReturnsNoErrors()
+    public void TC_VWZ_02_Validate_NoAttachments_ReturnsNoErrors()
     {
         // Arrange
         var attachments = new List<AttachmentInfo>();
@@ -41,7 +41,7 @@ public class AttachmentValidatorTest
     
     [TestMethod]
     [TestProperty("VWZ-01", "Bijlage")]
-    public void Validate_JpgAndPng_ReturnsNoErrors()
+    public void TC_VWZ_02_Validate_JpgAndPng_ReturnsNoErrors()
     {
         // Arrange
         var attachments = new List<AttachmentInfo>
@@ -59,7 +59,7 @@ public class AttachmentValidatorTest
     
     [TestMethod]
     [TestProperty("VWZ-01", "Bijlage")]
-    public void Validate_WrongFileType_ReturnsFileTypeError()
+    public void TC_VWZ_02_Validate_WrongFileType_ReturnsFileTypeError()
     {
         // Arrange
         var attachments = new List<AttachmentInfo>
@@ -76,7 +76,7 @@ public class AttachmentValidatorTest
     
     [TestMethod]
     [TestProperty("VWZ-01", "Bijlage")]
-    public void Validate_FileLargerThanFiveMegabytes_ReturnsTooLargeError()
+    public void TC_VWZ_02_Validate_FileLargerThanFiveMegabytes_ReturnsTooLargeError()
     {
         // Arrange
         var attachments = new List<AttachmentInfo>
@@ -93,7 +93,7 @@ public class AttachmentValidatorTest
 
     [TestMethod]
     [TestProperty("VWZ-01", "Bijlage")]
-    public void Validate_FileOfExactlyFiveMegabytes_ReturnsNoErrors()
+    public void TC_VWZ_02_Validate_FileOfExactlyFiveMegabytes_ReturnsNoErrors()
     {
         // Arrange
         var attachments = new List<AttachmentInfo>
@@ -110,7 +110,7 @@ public class AttachmentValidatorTest
     
     [TestMethod]
     [TestProperty("VWZ-01", "Bijlage")]
-    public void Validate_SixAttachments_ReturnsTooManyError()
+    public void TC_VWZ_02_Validate_SixAttachments_ReturnsTooManyError()
     {
         // Arrange
         var attachments = Enumerable.Range(0, 6)
@@ -126,7 +126,7 @@ public class AttachmentValidatorTest
 
     [TestMethod]
     [TestProperty("VWZ-01", "Bijlage")]
-    public void Validate_FiveAttachments_ReturnsNoErrors()
+    public void TC_VWZ_02_Validate_FiveAttachments_ReturnsNoErrors()
     {
         // Arrange
         var attachments = Enumerable.Range(0, 5)
@@ -140,9 +140,3 @@ public class AttachmentValidatorTest
         Assert.AreEqual(0, result.Count);
     }
 }
-
-// Arrange
-
-// Act
-
-// Assert

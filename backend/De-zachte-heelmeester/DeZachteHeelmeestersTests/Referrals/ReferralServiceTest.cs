@@ -42,7 +42,7 @@ public class ReferralServiceTest
     
     [TestMethod]
     [TestProperty("VWZ-01", "AC1")]
-    public async Task CreateAsync_ValidRequest_SavesReferral()
+    public async Task TC_VWZ_01_CreateAsync_ValidRequest_SavesReferral()
     {
         // Arrange
         var request = ValidRequest();
@@ -57,7 +57,7 @@ public class ReferralServiceTest
 
     [TestMethod]
     [TestProperty("VWZ-01", "AC1")]
-    public async Task CreateAsync_NoExplanationAndNoAttachments_SavesReferral()
+    public async Task TC_VWZ_01_CreateAsync_NoExplanationAndNoAttachments_SavesReferral()
     {
         // Arrange
         var request = ValidRequest(); 
@@ -74,7 +74,7 @@ public class ReferralServiceTest
 
     [TestMethod]
     [TestProperty("VWZ-01", "AC3")]
-    public async Task CreateAsync_NoCareCode_ReturnsCareCodeErrorAndSavesNothing()
+    public async Task TC_VWZ_03_CreateAsync_NoCareCode_ReturnsCareCodeErrorAndSavesNothing()
     {
         // Arrange
         var request = ValidRequest();
@@ -90,7 +90,7 @@ public class ReferralServiceTest
     
     [TestMethod]
     [TestProperty("VWZ-01", "Zorgcode")]
-    public async Task CreateAsync_UnknownCareCode_ReturnsCareCodeError()
+    public async Task TC_VWZ_03_CreateAsync_UnknownCareCode_ReturnsCareCodeError()
     {
         // Arrange
         var request = ValidRequest();
@@ -138,7 +138,7 @@ public class ReferralServiceTest
     
     [TestMethod]
     [TestProperty("VWZ-01", "Bijlagen")]
-    public async Task CreateAsync_WrongFileType_ReturnsAttachmentsError()
+    public async Task TC_VWZ_02_CreateAsync_WrongFileType_ReturnsAttachmentsError()
     {
         // Arrange
         var request = ValidRequest();
@@ -154,7 +154,7 @@ public class ReferralServiceTest
     
     [TestMethod]
     [TestProperty("VWZ-01", "Zorgcode")]
-    public async Task GetCareTreatmentsAsync_TwoCareTreatments_ReturnsBoth()
+    public async Task TC_VWZ_01_GetCareTreatmentsAsync_TwoCareTreatments_ReturnsBoth()
     {
         // Arrange
         _mockCareTreatmentRepository.Setup(r => r.GetAllAsync()).ReturnsAsync(
