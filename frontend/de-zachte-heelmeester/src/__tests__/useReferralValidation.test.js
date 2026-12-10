@@ -9,7 +9,11 @@ function fakeFile(type, size = 1 * MB) {
   return { type, size }
 }
 
-function validate({ careCode = 'Z0021', explanation = 'Hoofdpijn.', attachments = [fakeFile('image/jpeg')] } = {}) {
+function validate({
+  careCode = 'Z0021',
+  explanation = 'Hoofdpijn.',
+  attachments = [fakeFile('image/jpeg')],
+} = {}) {
   return useReferralValidation(ref(careCode), ref(explanation), ref(attachments))
 }
 
@@ -40,7 +44,9 @@ describe('useReferralValidation', () => {
   })
 
   it('een PDF en een PNG zijn geldig', () => {
-    const { attachmentsError } = validate({ attachments: [fakeFile('application/pdf'), fakeFile('image/png')] })
+    const { attachmentsError } = validate({
+      attachments: [fakeFile('application/pdf'), fakeFile('image/png')],
+    })
 
     expect(attachmentsError.value).toBe('')
   })
@@ -48,7 +54,9 @@ describe('useReferralValidation', () => {
   it('een verkeerd bestandstype geeft een melding', () => {
     const { attachmentsError } = validate({ attachments: [fakeFile('application/octet-stream')] })
 
-    expect(attachmentsError.value).toBe('Je kunt alleen een foto (JPG of PNG) of een PDF toevoegen.')
+    expect(attachmentsError.value).toBe(
+      'Je kunt alleen een foto (JPG of PNG) of een PDF toevoegen.',
+    )
   })
 
   it('een bestand van precies 5 MB is geldig', () => {
