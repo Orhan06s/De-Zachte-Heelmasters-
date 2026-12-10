@@ -15,6 +15,7 @@ namespace De_zachte_heelmeester.Data
         public const string TestPatientEmail = "patient@test.nl";
         public const string TestSpecialistEmail = "cardioloog@test.nl";
         public const string TestSecondSpecialistEmail = "cardioloog2@test.nl";
+        public const string TestGeneralPractitionerEmail = "huisarts@test.nl";
 
         // A made-up BSN that passes the elfproef
         private const string TestPatientBsn = "123456782";
@@ -44,9 +45,9 @@ namespace De_zachte_heelmeester.Data
 
             // seeder data comes under this line
         }
-
-                     /// <summary>
-        /// Adds three test patients and two cardiologists for the demo.
+        
+        /// <summary>
+        /// Adds a huisarts, three test patients and two cardiologists for the demo.
         /// Every part is only added if it does not exist yet, so starting the API twice is safe.
         /// </summary>
         public static async Task SeedTestDataAsync(
@@ -55,17 +56,21 @@ namespace De_zachte_heelmeester.Data
             string password,
             string? emailBase = null)
         {
+            // Test huisarts, who placed the referrals of the test patients (VWZ-01)
+            var generalPractitioner = await GetOrCreateUserAsync(userManager,
+                TestEmail(emailBase, "huisarts", TestGeneralPractitionerEmail), "Huisarts", password);
+
             // Patient 1: referrals for Z0001 and Z0008
             await AddPatientAsync(context, userManager, password, TestPatientBsn, "Jan", "Jansen",
-                TestEmail(emailBase, "patient", TestPatientEmail), TestCareCode, TestSurgeryCareCode);
+                TestEmail(emailBase, "patient", TestPatientEmail), generalPractitioner.Id, TestCareCode, TestSurgeryCareCode);
 
             // Patient 2: own referral for Z0001
             await AddPatientAsync(context, userManager, password, TestPatient2Bsn, "Fatima", "El Amrani",
-                TestEmail(emailBase, "patient2", "patient2@test.nl"), TestCareCode);
+                TestEmail(emailBase, "patient2", "patient2@test.nl"), generalPractitioner.Id, TestCareCode);
 
             // Patient 3: no referral
             await AddPatientAsync(context, userManager, password, TestPatient3Bsn, "Piet", "de Vries",
-                TestEmail(emailBase, "patient3", "patient3@test.nl"));
+                TestEmail(emailBase, "patient3", "patient3@test.nl"), generalPractitioner.Id);
 
             // Two cardiologists, so the patient can choose between specialists at the same time.
             // The second one does not work on Friday, so on Friday there is only one to choose from.
@@ -84,6 +89,7 @@ namespace De_zachte_heelmeester.Data
             string firstName,
             string lastName,
             string email,
+            string generalPractitionerUserId,
             params string[] careCodes)
         {
             var user = await GetOrCreateUserAsync(userManager, email, "Patient", password);
@@ -105,7 +111,13 @@ namespace De_zachte_heelmeester.Data
             {
                 if (!await context.Referrals.AnyAsync(r => r.PatientBSN == bsn && r.CareCode == careCode))
                 {
-                    context.Referrals.Add(new Referral { PatientBSN = bsn, CareCode = careCode });
+                    context.Referrals.Add(new Referral
+                    {
+                        PatientBSN = bsn,
+                        CareCode = careCode,
+                        CreatedByUserId = generalPractitionerUserId,
+                        CreatedAt = DateTime.UtcNow
+                    });
                     await context.SaveChangesAsync();
                 }
             }

@@ -5,7 +5,7 @@ import { useAppointmentStore } from '@/stores/appointments.js'
 
 // The tests do not call the real API, they decide themselves what the API answers
 vi.mock('@/services/api.js', () => ({
-  default: { get: vi.fn(), post: vi.fn() },
+  default: { get: vi.fn(), post: vi.fn(), put: vi.fn() },
 }))
 
 const slot = { specialistId: 1, specialistName: 'Test Cardioloog', date: '2026-11-30', startTime: '09:00', endTime: '09:45' }
@@ -67,6 +67,36 @@ describe('fetchSlots', () => {
     await store.fetchSlots(1, '2026-11-01', '2026-11-30')
 
     expect(store.bookedSlot).toBeNull()
+  })
+
+  // AFS-04 AC2: when rescheduling, the own appointment that moves does not block the calendar
+  it('when rescheduling it asks the moments with the own appointment free', async () => {
+    api.get.mockResolvedValue({ data: [slot] })
+    const store = useAppointmentStore()
+
+    await store.fetchSlots(1, '2026-11-01', '2026-11-30', true)
+
+    expect(api.get).toHaveBeenCalledWith('/api/appointments/available', {
+      params: { referralId: 1, from: '2026-11-01', to: '2026-11-30', reschedule: true },
+    })
+  })
+})
+
+// AFS-04 AC2: rescheduling moves the appointment to the chosen moment
+describe('reschedule', () => {
+  it('after a taken moment it asks the same month again, still for rescheduling', async () => {
+    api.get.mockResolvedValue({ data: [otherSlot] })
+    api.put.mockRejectedValue(apiError(409, 'Dit moment is helaas net door iemand anders geboekt. Kies een ander moment.'))
+    const store = useAppointmentStore()
+    await store.fetchSlots(1, '2026-12-01', '2026-12-31', true)
+    api.get.mockClear()
+
+    const saved = await store.reschedule(5, 1, slot)
+
+    expect(saved).toBe(false)
+    expect(api.get).toHaveBeenCalledWith('/api/appointments/available', {
+      params: { referralId: 1, from: '2026-12-01', to: '2026-12-31', reschedule: true },
+    })
   })
 })
 

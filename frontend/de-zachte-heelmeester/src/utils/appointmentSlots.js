@@ -115,10 +115,11 @@ export function formatPlannedAppointment(planned) {
   return `${formatDay(planned.date)}, ${planned.startTime} tot ${planned.endTime} bij ${planned.specialistName}`
 }
 
-// AFS-01 AC6: the own appointments on one day, in order of time, to show above the times of that day
-export function ownAppointmentsOn(referrals, date) {
+// AFS-01 AC6: the own appointments on one day, in order of time, to show above the times of that day.
+// AFS-04: exceptReferralId leaves out the appointment that is being rescheduled.
+export function ownAppointmentsOn(referrals, date, exceptReferralId = null) {
   return referrals
-    .filter((referral) => referral.plannedAppointment?.date === date)
+    .filter((referral) => referral.plannedAppointment?.date === date && referral.referralId !== exceptReferralId)
     .map((referral) => ({
       startTime: referral.plannedAppointment.startTime,
       endTime: referral.plannedAppointment.endTime,
