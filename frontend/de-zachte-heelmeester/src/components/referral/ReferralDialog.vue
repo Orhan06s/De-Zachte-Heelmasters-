@@ -27,8 +27,12 @@ function serverError(field) {
   return referrals.errors.find((e) => e.field === field)?.message ?? ''
 }
 
-const careCodeMessage = computed(() => (touched.careCode && careCodeError.value) || serverError('careCode'))
-const explanationMessage = computed(() => (touched.explanation && explanationError.value) || serverError('explanation'))
+const careCodeMessage = computed(
+  () => (touched.careCode && careCodeError.value) || serverError('careCode'),
+)
+const explanationMessage = computed(
+  () => (touched.explanation && explanationError.value) || serverError('explanation'),
+)
 const attachmentsMessage = computed(() => attachmentsError.value || serverError('attachments'))
 
 const summaryMessage = computed(() => {
@@ -49,9 +53,14 @@ onMounted(() => {
 })
 
 async function handleSubmit() {
-  if (!isFormValid.value) return 
+  if (!isFormValid.value) return
 
-  const success = await referrals.createReferral(props.patientBsn, careCode.value, explanation.value, attachments.value)
+  const success = await referrals.createReferral(
+    props.patientBsn,
+    careCode.value,
+    explanation.value,
+    attachments.value,
+  )
   if (success) {
     emit('created')
   }
@@ -59,8 +68,15 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <dialog ref="dialog" class="referral-dialog" aria-labelledby="referral-title" @close="emit('close')">
-    <h2 id="referral-title">Doorverwijzen<span v-if="patientName"> – {{ patientName }}</span></h2>
+  <dialog
+    ref="dialog"
+    class="referral-dialog"
+    aria-labelledby="referral-title"
+    @close="emit('close')"
+  >
+    <h2 id="referral-title">
+      Doorverwijzen<span v-if="patientName"> – {{ patientName }}</span>
+    </h2>
 
     <form class="app-form" novalidate @submit.prevent="handleSubmit">
       <CareCodeSelect
@@ -69,7 +85,11 @@ async function handleSubmit() {
         :error="careCodeMessage"
         @blur="touched.careCode = true"
       />
-      <ExplanationField v-model="explanation" :error="explanationMessage" @blur="touched.explanation = true" />
+      <ExplanationField
+        v-model="explanation"
+        :error="explanationMessage"
+        @blur="touched.explanation = true"
+      />
       <AttachmentPicker v-model="attachments" :error="attachmentsMessage" />
 
       <ErrorSummary :message="summaryMessage" />
@@ -77,10 +97,10 @@ async function handleSubmit() {
       <div class="buttons">
         <button type="button" class="secondary-button" @click="dialog.close()">Annuleren</button>
         <button
-            type="submit"
-            class="app-button"
-            :disabled="referrals.loading || !isFormValid"
-            aria-describedby="submit-hint"
+          type="submit"
+          class="app-button"
+          :disabled="referrals.loading || !isFormValid"
+          aria-describedby="submit-hint"
         >
           {{ referrals.loading ? 'Bezig met doorverwijzen...' : 'Doorverwijzen' }}
         </button>

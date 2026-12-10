@@ -21,7 +21,9 @@ defineEmits(['blur'])
       :aria-invalid="!!error"
       @blur="$emit('blur')"
     ></textarea>
-    <span :id="`${id}-hint`" class="app-hint">{{ explanation.length }} van de {{ maxLength }} tekens</span>
+    <span :id="`${id}-hint`" class="app-hint"
+      >{{ explanation.length }} van de {{ maxLength }} tekens</span
+    >
     <span v-if="error" :id="`${id}-error`" class="app-field-error" role="alert">{{ error }}</span>
   </div>
 </template>

@@ -6,9 +6,9 @@ import ReferralDialog from '../components/referral/ReferralDialog.vue'
 // TIJDELIJK nep-gegevens, de testpatiënten uit de seeder.
 // Vervangen door een endpoint dat de patiënt ophaalt op BSN.
 const testPatients = {
-  '123456782': 'Jan Jansen',
-  '314159265': 'Fatima El Amrani',
-  '271828183': 'Piet de Vries',
+  123456782: 'Jan Jansen',
+  314159265: 'Fatima El Amrani',
+  271828183: 'Piet de Vries',
 }
 
 const route = useRoute()
@@ -36,7 +36,7 @@ function handleCreated() {
     <template v-else>
       <h1 class="patient-name">{{ patientName }}</h1>
 
-            <div class="dossier-layout">
+      <div class="dossier-layout">
         <section class="dossier" aria-labelledby="dossier-title">
           <h2 id="dossier-title">Dossier</h2>
           <!-- Berichten in het dossier komen met een andere user story -->
@@ -44,13 +44,17 @@ function handleCreated() {
         </section>
 
         <aside class="app-card sidebar" aria-labelledby="appointments-title">
-            <h2 id="appointments-title">Afspraken:</h2>
-            <!-- Afspraken van de patiënt komen met een andere user story -->
-            <p class="empty">Er staan op dit moment geen afspraken voor deze patiënt.</p>
+          <h2 id="appointments-title">Afspraken:</h2>
+          <!-- Afspraken van de patiënt komen met een andere user story -->
+          <p class="empty">Er staan op dit moment geen afspraken voor deze patiënt.</p>
 
-            <p v-if="referralPlaced" class="app-message success" role="status">De doorverwijzing is geplaatst.</p>
+          <p v-if="referralPlaced" class="app-message success" role="status">
+            De doorverwijzing is geplaatst.
+          </p>
 
-            <button type="button" class="app-button" @click="openDialog">Doorverwijzing aanmaken</button>
+          <button type="button" class="app-button" @click="openDialog">
+            Doorverwijzing aanmaken
+          </button>
         </aside>
       </div>
 

@@ -15,7 +15,8 @@ export function useReferralValidation(careCode, explanation, attachments) {
   })
 
   const explanationError = computed(() => {
-    if (explanation.value.length > MAX_EXPLANATION_LENGTH) return `De toelichting mag maximaal ${MAX_EXPLANATION_LENGTH} tekens zijn.`
+    if (explanation.value.length > MAX_EXPLANATION_LENGTH)
+      return `De toelichting mag maximaal ${MAX_EXPLANATION_LENGTH} tekens zijn.`
     return ''
   })
 
@@ -23,7 +24,8 @@ export function useReferralValidation(careCode, explanation, attachments) {
     if (attachments.value.length > MAX_ATTACHMENTS) return 'Je kunt maximaal 5 bijlagen toevoegen.'
     if (attachments.value.some((file) => !ALLOWED_TYPES.includes(file.type)))
       return 'Je kunt alleen een foto (JPG of PNG) of een PDF toevoegen.'
-    if (attachments.value.some((file) => file.size > MAX_FILE_SIZE)) return 'Een bijlage mag maximaal 5 MB zijn.'
+    if (attachments.value.some((file) => file.size > MAX_FILE_SIZE))
+      return 'Een bijlage mag maximaal 5 MB zijn.'
     return ''
   })
 

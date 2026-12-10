@@ -8,7 +8,7 @@ defineProps({
 
 function addFiles(event) {
   attachments.value = [...attachments.value, ...event.target.files]
-  event.target.value = '' 
+  event.target.value = ''
 }
 
 function removeFile(index) {
@@ -33,12 +33,21 @@ function formatSize(bytes) {
       :aria-invalid="!!error"
       @change="addFiles"
     />
-    <span :id="`${id}-hint`" class="app-hint">Foto (JPG of PNG) of PDF. Maximaal 5 bestanden van 5 MB.</span>
+    <span :id="`${id}-hint`" class="app-hint"
+      >Foto (JPG of PNG) of PDF. Maximaal 5 bestanden van 5 MB.</span
+    >
 
     <ul v-if="attachments.length > 0" class="file-list" aria-label="Gekozen bijlagen">
       <li v-for="(file, index) in attachments" :key="`${file.name}-${index}`">
         <span>{{ file.name }} ({{ formatSize(file.size) }})</span>
-        <button type="button" class="remove-button" :aria-label="`${file.name} verwijderen`" @click="removeFile(index)">✕</button>
+        <button
+          type="button"
+          class="remove-button"
+          :aria-label="`${file.name} verwijderen`"
+          @click="removeFile(index)"
+        >
+          ✕
+        </button>
       </li>
     </ul>
     <span v-if="error" :id="`${id}-error`" class="app-field-error" role="alert">{{ error }}</span>

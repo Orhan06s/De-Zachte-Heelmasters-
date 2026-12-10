@@ -33,7 +33,11 @@ const groupedCareTreatments = computed(() => {
       @blur="$emit('blur')"
     >
       <option value="" disabled>Kies een zorgcode</option>
-      <optgroup v-for="(items, specialization) in groupedCareTreatments" :key="specialization" :label="specialization">
+      <optgroup
+        v-for="(items, specialization) in groupedCareTreatments"
+        :key="specialization"
+        :label="specialization"
+      >
         <option v-for="item in items" :key="item.careCode" :value="item.careCode">
           {{ item.careCode }} – {{ item.description }}
         </option>
