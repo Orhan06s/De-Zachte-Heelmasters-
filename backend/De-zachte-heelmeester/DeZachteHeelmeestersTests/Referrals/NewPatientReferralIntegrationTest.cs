@@ -1,8 +1,10 @@
 ﻿using De_zachte_heelmeester.Data;
 using De_zachte_heelmeester.Models;
 using De_zachte_heelmeester.Validators;
+using DeZachteHeelmeestersTests.Appointments;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using System.Net;
 
 namespace DeZachteHeelmeestersTests.Referrals;
 
@@ -54,5 +56,28 @@ public class NewPatientReferralIntegrationTest
                 return bsn;
             }
         }
+    }
+
+    [TestMethod]
+    [TestProperty("VWZ-02", "AC1")]
+    public async Task TC_VWZ_04_UnknownBsn_CreatesPatientWithoutAccount()
+    {
+        // Arrange: a valid BSN that is not in the system yet
+        using var client = await AppointmentTestHelpers.LoggedInClientAsync("Huisarts");
+        var bsn = CreateValidBsn();
+
+        // Act
+        var response = await PlaceReferralAsync(client, bsn);
+
+        // Assert: the patient now exists without an account and the referral belongs to him
+        Assert.AreEqual(HttpStatusCode.Created, response.StatusCode, "The referral should be placed (201).");
+
+        var patients = await GetPatientsAsync(bsn);
+        Assert.HasCount(1, patients, "Exactly one patient should be created.");
+        Assert.IsNull(patients[0].UserId, "The new patient has no account yet.");
+
+        var referrals = await GetReferralsAsync(bsn);
+        Assert.HasCount(1, referrals, "The referral should belong to the new patient.");
+        Assert.AreEqual(CareCode, referrals[0].CareCode);
     }
 }
