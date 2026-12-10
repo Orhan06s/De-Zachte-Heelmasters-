@@ -58,6 +58,15 @@ public class NewPatientReferralIntegrationTest
         }
     }
 
+    // Adds a patient straight to the test database, like a patient who is already in the system
+    private static async Task CreatePatientAsync(string bsn)
+    {
+        using var scope = TestEnvironment.Api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        db.Patients.Add(new Patient { BSN = bsn, FirstName = "Bestaande", LastName = "Patiënt" });
+        await db.SaveChangesAsync();
+    }
+
     [TestMethod]
     [TestProperty("VWZ-02", "AC1")]
     public async Task TC_VWZ_04_UnknownBsn_CreatesPatientWithoutAccount()
@@ -79,5 +88,28 @@ public class NewPatientReferralIntegrationTest
         var referrals = await GetReferralsAsync(bsn);
         Assert.HasCount(1, referrals, "The referral should belong to the new patient.");
         Assert.AreEqual(CareCode, referrals[0].CareCode);
+    }
+
+    [TestMethod]
+    [TestProperty("VWZ-02", "AC2")]
+    public async Task TC_VWZ_05_KnownBsn_UsesExistingPatient()
+    {
+        // Arrange: the patient is already in the system
+        using var client = await AppointmentTestHelpers.LoggedInClientAsync("Huisarts");
+        var bsn = CreateValidBsn();
+        await CreatePatientAsync(bsn);
+
+        // Act
+        var response = await PlaceReferralAsync(client, bsn);
+
+        // Assert: still the same patient, and the referral belongs to him
+        Assert.AreEqual(HttpStatusCode.Created, response.StatusCode, "The referral should be placed (201).");
+
+        var patients = await GetPatientsAsync(bsn);
+        Assert.HasCount(1, patients, "No new patient should be created.");
+        Assert.AreEqual("Bestaande", patients[0].FirstName, "The existing patient should stay the same.");
+
+        var referrals = await GetReferralsAsync(bsn);
+        Assert.HasCount(1, referrals, "The referral should belong to the existing patient.");
     }
 }
