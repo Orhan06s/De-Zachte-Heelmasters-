@@ -64,11 +64,13 @@ namespace De_zachte_heelmeester
 
             builder.Services.AddDataProtection();
 
-            // LOG-04: login links
+                       // LOG-04: login codes
             builder.Services.AddSingleton(TimeProvider.System);
-            builder.Services.AddScoped<ILoginLinkRepository, LoginLinkRepository>();
-            builder.Services.AddScoped<ILoginLinkService, LoginLinkService>();
-                      // Real email when a mail server is set, otherwise the email goes into the database
+            builder.Services.AddScoped<ILoginCodeRepository, LoginCodeRepository>();
+            builder.Services.AddScoped<ILoginCodeService, LoginCodeService>();
+            builder.Services.Configure<TestDataOptions>(builder.Configuration.GetSection("TestData"));
+
+            // Real email when a mail server is set, otherwise the email goes into the database
             builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
             builder.Services.AddScoped<IMailService>(services =>
             {
@@ -77,6 +79,7 @@ namespace De_zachte_heelmeester
                     ? ActivatorUtilities.CreateInstance<DatabaseMailService>(services)
                     : ActivatorUtilities.CreateInstance<SmtpMailService>(services);
             });
+            
             builder.Services.AddScoped<IPatientRepository, PatientRepository>();
             builder.Services.AddScoped<IUserRepository, UserRepository>();
             builder.Services.AddScoped<IRegistrationService, RegistrationService>();
@@ -85,6 +88,9 @@ namespace De_zachte_heelmeester
             builder.Services.AddScoped<IReferralRepository, ReferralRepository>();
             builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
             builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+            builder.Services.AddScoped<ICareTreatmentRepository, CareTreatmentRepository>();
+            builder.Services.AddScoped<IReferralService, ReferralService>();
+            builder.Services.AddScoped<IAppointmentChangeService, AppointmentChangeService>();
             builder.Services.Configure<LoginOptions>(builder.Configuration.GetSection("Login"));
             builder.Services.AddScoped<IPlanningService, PlanningService>();
             builder.Services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();

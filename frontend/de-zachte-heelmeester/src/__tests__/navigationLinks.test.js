@@ -5,9 +5,14 @@ import router from '@/router/index.js'
 const roles = ['Patient', 'Huisarts', 'Specialist', 'Medewerker', 'Beheerder']
 
 describe('navigationLinksFor', () => {
-  // DOS-01: the patient goes to his medical record from the navigation
-  it('patient sees Home and Afspraak inplannen and Medisch dossier', () => {
-    expect(navigationLinksFor(['Patient']).map((link) => link.label)).toEqual(['Home', 'Afspraak inplannen', 'Medisch dossier'])
+  // AFS-04 and DOS-01: the patient goes to his appointments and his medical record from the navigation
+  it('patient sees Home, Afspraak inplannen, Mijn afspraken and Medisch dossier', () => {
+    expect(navigationLinksFor(['Patient']).map((link) => link.label)).toEqual([
+      'Home',
+      'Afspraak inplannen',
+      'Mijn afspraken',
+      'Medisch dossier',
+    ])
   })
 
   // AFS-03: the specialist goes to his planning from the navigation
