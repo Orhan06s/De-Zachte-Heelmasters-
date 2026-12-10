@@ -11,7 +11,8 @@ const pages = {
 }
 
 export function navigationLinksFor(roles) {
-  const rolePages = pages[roles[0]]
+  // LOG-05 AC3: with more roles there is no navigation until the user has chosen one
+  const rolePages = roles.length === 1 ? pages[roles[0]] : null
   if (!rolePages) {
     return []
   }

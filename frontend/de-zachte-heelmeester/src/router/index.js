@@ -5,9 +5,12 @@ import StartView from '@/views/StartView.vue'
 import ChooseReferralView from '@/views/ChooseReferralView.vue'
 import MakeAppointmentView from '@/views/MakeAppointmentView.vue'
 import PlanningView from '@/views/PlanningView.vue'
+import ChooseRoleView from '@/views/ChooseRoleView.vue'
 import { useAuthStore } from '@/stores/auth.js'
 import { startPageFor, hasAccess } from '@/utils/startPage.js'
 
+// The role names as in DbSeeder
+const allRoles = ['Patient', 'Huisarts', 'Specialist', 'Medewerker', 'Beheerder']
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -15,6 +18,8 @@ const router = createRouter({
     { path: '/', redirect: '/inloggen' },
     { path: '/registreren', name: 'register', component: RegisterView },
     { path: '/inloggen', name: 'login', component: LoginView },
+    // LOG-05 AC3: every logged-in user may open this page, the page shows his own roles
+    { path: '/rol-kiezen', name: 'choose-role', component: ChooseRoleView, meta: { roles: allRoles } },
     { path: '/patient', name: 'patient-start', component: StartView, meta: { title: 'patiënt', roles: ['Patient'] } },
     { path: '/patient/afspraak-maken', name: 'make-appointment', component: ChooseReferralView, meta: { roles: ['Patient'] } },
     { path: '/patient/afspraak-maken/:referralId', name: 'choose-moment', component: MakeAppointmentView, meta: { roles: ['Patient'] } },
@@ -40,6 +45,11 @@ router.beforeEach(async (to) => {
 
   if (auth.roles.length === 0) {
     return { name: 'login' } // not logged in
+  }
+
+  // LOG-05 AC3: with more roles the user first chooses as who he continues
+  if (auth.roles.length > 1 && to.name !== 'choose-role') {
+    return { name: 'choose-role' }
   }
 
   if (!hasAccess(allowedRoles, auth.roles)) {

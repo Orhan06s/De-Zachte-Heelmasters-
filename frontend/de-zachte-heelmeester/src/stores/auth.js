@@ -7,7 +7,10 @@ export const useAuthStore = defineStore('auth', () => {
   const loading = ref(false)
   const error = ref(null)
   const errors = ref([])
+  // The roles the user is logged in with now. LOG-05: after choosing a role only that one.
   const roles = ref([])
+  // LOG-05: all roles of the account, for the screen where the user chooses a role
+  const availableRoles = ref([])
   const accessMessage = ref(null)
   // LOG-04: message after logging in when the user has to type the code from the email
   const checkEmailMessage = ref(null)
@@ -77,13 +80,31 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       const response = await api.get('/api/auth/me')
       roles.value = response.data.roles
+      availableRoles.value = response.data.availableRoles ?? response.data.roles
     } catch {
       roles.value = []
+      availableRoles.value = []
+    }
+  }
+
+  // LOG-05 AC3: the user continues as the chosen role and only has that role after this
+  async function selectRole(role) {
+    loading.value = true
+    error.value = null
+    try {
+      const response = await api.post('/api/auth/select-role', { role })
+      roles.value = response.data.roles
+      return true
+    } catch (e) {
+      error.value = errorMessage(e)
+      return false
+    } finally {
+      loading.value = false
     }
   }
 
   return {
-    loading, error, errors, roles, accessMessage, checkEmailMessage,
-    register, login, verifyCode, fetchCurrentUser,
+    loading, error, errors, roles, availableRoles, accessMessage, checkEmailMessage,
+    register, login, verifyCode, fetchCurrentUser, selectRole,
   }
 })
