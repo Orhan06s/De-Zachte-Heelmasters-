@@ -11,6 +11,8 @@ export const useAppointmentStore = defineStore('appointments', () => {
   const loading = ref(false)
   const error = ref(null)
   const bookedSlot = ref(null)
+  // AFS-04: the appointments of the logged-in patient
+  const myAppointments = ref([])
 
   // The referrals of the logged-in patient (AFS-01 AC4: none means a message)
   async function fetchReferrals() {
@@ -33,14 +35,16 @@ export const useAppointmentStore = defineStore('appointments', () => {
   // The month that was asked last, so after a taken moment the same month is shown again
   let lastPeriod = null
 
-  // The free moments for a referral from one date up to and including another, for example one month (AFS-01 AC1)
-  async function fetchSlots(referralId, from, to) {
+  // The free moments for a referral from one date up to and including another, for example one month (AFS-01 AC1).
+  // AFS-04: with reschedule the own appointment of this referral does not block the moments.
+  async function fetchSlots(referralId, from, to, reschedule = false) {
     loading.value = true
     error.value = null
     bookedSlot.value = null
     lastPeriod = { from, to }
+    const params = reschedule ? { referralId, from, to, reschedule: true } : { referralId, from, to }
     try {
-      const response = await api.get('/api/appointments/available', { params: { referralId, from, to } })
+      const response = await api.get('/api/appointments/available', { params })
       slots.value = response.data
     } catch (e) {
       slots.value = []
@@ -81,5 +85,64 @@ export const useAppointmentStore = defineStore('appointments', () => {
     }
   }
 
-  return { referrals, slots, loading, error, bookedSlot, fetchReferrals, fetchSlots, book }
+  // AFS-04: the appointments of the logged-in patient, with canChange per appointment
+  async function fetchMyAppointments() {
+    loading.value = true
+    error.value = null
+    try {
+      const response = await api.get('/api/appointments/mine')
+      myAppointments.value = response.data
+    } catch (e) {
+      myAppointments.value = []
+      error.value = errorMessage(e)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  // AFS-04 AC1: cancels the appointment, the moment is free again
+  async function cancel(appointmentId) {
+    loading.value = true
+    error.value = null
+    try {
+      await api.delete(`/api/appointments/${appointmentId}`)
+      return true
+    } catch (e) {
+      error.value = errorMessage(e)
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
+  // AFS-04 AC2: moves the appointment to the chosen free moment, the old moment is free again
+  async function reschedule(appointmentId, referralId, slot) {
+    loading.value = true
+    error.value = null
+    bookedSlot.value = null
+    try {
+      await api.put(`/api/appointments/${appointmentId}`, {
+        specialistId: slot.specialistId,
+        date: slot.date,
+        startTime: slot.startTime,
+      })
+      bookedSlot.value = slot
+      return true
+    } catch (e) {
+      const message = errorMessage(e)
+      // Someone else was first: load the free moments again, still for rescheduling
+      if (e.response?.status === 409 && lastPeriod) {
+        await fetchSlots(referralId, lastPeriod.from, lastPeriod.to, true)
+      }
+      error.value = message
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
+  return {
+    referrals, slots, loading, error, bookedSlot, myAppointments,
+    fetchReferrals, fetchSlots, book, fetchMyAppointments, cancel, reschedule,
+  }
 })

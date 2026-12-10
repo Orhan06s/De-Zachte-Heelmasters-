@@ -259,4 +259,14 @@ describe('ownAppointmentsOn', () => {
   it('a day without an own appointment gives nothing', () => {
     expect(ownAppointmentsOn(referrals, '2026-12-16')).toEqual([])
   })
+  
+  // AFS-04 AC2: the appointment that is being rescheduled does not count as already planned
+  it('leaves out the referral whose appointment is being rescheduled', () => {
+    const withIds = referrals.map((referral, index) => ({ ...referral, referralId: index + 1 }))
+    const consult = withIds.find((referral) => referral.careCode === 'Z0001')
+
+    expect(ownAppointmentsOn(withIds, '2026-12-14', consult.referralId)).toEqual([
+      { startTime: '14:00', endTime: '14:30', title: 'Z0003 Consult longen' },
+    ])
+  })
 })

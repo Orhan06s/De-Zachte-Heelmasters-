@@ -4,6 +4,7 @@ import LoginView from '@/views/LoginView.vue'
 import StartView from '@/views/StartView.vue'
 import ChooseReferralView from '@/views/ChooseReferralView.vue'
 import MakeAppointmentView from '@/views/MakeAppointmentView.vue'
+import MyAppointmentsView from '@/views/MyAppointmentsView.vue'
 import PatientDossierView from '@/views/PatientDossierView.vue'
 import PlanningView from '@/views/PlanningView.vue'
 import { useAuthStore } from '@/stores/auth.js'
@@ -20,6 +21,12 @@ const router = createRouter({
       name: 'patient-start',
       component: StartView,
       meta: { title: 'patiënt', roles: ['Patient'] },
+    },
+    {
+      path: '/patient/afspraken',
+      name: 'my-appointments',
+      component: MyAppointmentsView,
+      meta: { roles: ['Patient'] },
     },
     {
       path: '/patient/afspraak-maken',
