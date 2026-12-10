@@ -22,8 +22,7 @@ namespace De_zachte_heelmeester.Migrations
                 name: "CreatedByUserId",
                 table: "Referrals",
                 type: "nvarchar(450)",
-                nullable: false,
-                defaultValue: "");
+                nullable: true);
 
             migrationBuilder.AddColumn<string>(
                 name: "Explanation",

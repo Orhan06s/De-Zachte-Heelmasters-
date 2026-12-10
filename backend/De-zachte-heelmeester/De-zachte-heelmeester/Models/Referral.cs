@@ -26,10 +26,9 @@ public class Referral
     [StringLength(2000)]
     public string? Explanation { get; set; }
     
-    [Required]
-    public string CreatedByUserId { get; set; } = string.Empty;
+    public string? CreatedByUserId { get; set; }
 
-    public User CreatedBy { get; set; } = null!;
+    public User? CreatedBy { get; set; }
 
     public DateTime CreatedAt { get; set; }
     

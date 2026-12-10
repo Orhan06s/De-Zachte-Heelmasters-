@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace De_zachte_heelmeester.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261203100026_VWZ01Doorverwijzen")]
+    [Migration("20261210123220_VWZ01Doorverwijzen")]
     partial class VWZ01Doorverwijzen
     {
         /// <inheritdoc />
@@ -782,6 +782,37 @@ namespace De_zachte_heelmeester.Migrations
                         });
                 });
 
+            modelBuilder.Entity("De_zachte_heelmeester.Models.EmailMessage", b =>
+                {
+                    b.Property<int>("EmailMessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EmailMessageId"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("To")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("EmailMessageId");
+
+                    b.ToTable("EmailMessages");
+                });
+
             modelBuilder.Entity("De_zachte_heelmeester.Models.Employee", b =>
                 {
                     b.Property<int>("EmployeeId")
@@ -811,6 +842,39 @@ namespace De_zachte_heelmeester.Migrations
                         .IsUnique();
 
                     b.ToTable("Employees");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.LoginCode", b =>
+                {
+                    b.Property<int>("LoginCodeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LoginCodeId"));
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("LoginCodeId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("LoginCodes");
                 });
 
             modelBuilder.Entity("De_zachte_heelmeester.Models.Patient", b =>
@@ -862,7 +926,6 @@ namespace De_zachte_heelmeester.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("CreatedByUserId")
-                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Explanation")
@@ -1227,6 +1290,17 @@ namespace De_zachte_heelmeester.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("De_zachte_heelmeester.Models.LoginCode", b =>
+                {
+                    b.HasOne("De_zachte_heelmeester.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("De_zachte_heelmeester.Models.Patient", b =>
                 {
                     b.HasOne("De_zachte_heelmeester.Models.User", "User")
@@ -1248,8 +1322,7 @@ namespace De_zachte_heelmeester.Migrations
                     b.HasOne("De_zachte_heelmeester.Models.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("De_zachte_heelmeester.Models.Patient", "Patient")
                         .WithMany()
