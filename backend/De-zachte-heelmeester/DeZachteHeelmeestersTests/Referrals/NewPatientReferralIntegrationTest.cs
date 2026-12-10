@@ -5,6 +5,7 @@ using DeZachteHeelmeestersTests.Appointments;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
+using System.Net.Http.Json;
 
 namespace DeZachteHeelmeestersTests.Referrals;
 
@@ -17,6 +18,8 @@ public class NewPatientReferralIntegrationTest
 {
     private const string ReferralsUrl = "/api/general-practitioner/referrals";
     private const string CareCode = "Z0001";
+    // Text shown to the huisarts, so it stays in Dutch.
+    private const string InvalidBsnMessage = "Vul een geldig BSN in.";
 
     // Sends a referral the same way as the form of the huisarts (multipart, field names from VWZ-01)
     private static Task<HttpResponseMessage> PlaceReferralAsync(HttpClient client, string bsn)
@@ -67,6 +70,10 @@ public class NewPatientReferralIntegrationTest
         await db.SaveChangesAsync();
     }
 
+    // Error response of the API, one message per field (from VWZ-01)
+    private sealed record ErrorItem(string Field, string Message);
+    private sealed record ErrorsResponse(List<ErrorItem> Errors);
+
     [TestMethod]
     [TestProperty("VWZ-02", "AC1")]
     public async Task TC_VWZ_04_UnknownBsn_CreatesPatientWithoutAccount()
@@ -111,5 +118,30 @@ public class NewPatientReferralIntegrationTest
 
         var referrals = await GetReferralsAsync(bsn);
         Assert.HasCount(1, referrals, "The referral should belong to the existing patient.");
+    }
+
+    [TestMethod]
+    [TestProperty("VWZ-02", "AC3")]
+    [DataRow("")]
+    [DataRow("123456789")]
+    public async Task TC_VWZ_06_MissingOrInvalidBsn_ShowsErrorAndSavesNothing(string bsn)
+    {
+        // Arrange
+        using var client = await AppointmentTestHelpers.LoggedInClientAsync("Huisarts");
+
+        // Act
+        var response = await PlaceReferralAsync(client, bsn);
+
+        // Assert: the error is shown at the BSN
+        Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode, "The referral should be refused (400).");
+        var body = await response.Content.ReadFromJsonAsync<ErrorsResponse>();
+        Assert.IsNotNull(body);
+        var bsnError = body.Errors.SingleOrDefault(e => e.Field == "patientBsn");
+        Assert.IsNotNull(bsnError, "The error should be shown at the BSN.");
+        Assert.AreEqual(InvalidBsnMessage, bsnError.Message);
+
+        // Nothing is saved
+        Assert.HasCount(0, await GetPatientsAsync(bsn), "No patient should be created.");
+        Assert.HasCount(0, await GetReferralsAsync(bsn), "No referal should be created.");
     }
 }
