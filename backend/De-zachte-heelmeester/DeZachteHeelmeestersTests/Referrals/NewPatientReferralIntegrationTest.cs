@@ -142,6 +142,24 @@ public class NewPatientReferralIntegrationTest
 
         // Nothing is saved
         Assert.HasCount(0, await GetPatientsAsync(bsn), "No patient should be created.");
-        Assert.HasCount(0, await GetReferralsAsync(bsn), "No referal should be created.");
+        Assert.HasCount(0, await GetReferralsAsync(bsn), "No referral should be created.");
+    }
+
+    [TestMethod]
+    [TestProperty("VWZ-01", "Role check")]
+    [DataRow("Patient")]
+    [DataRow("Specialist")]
+    public async Task TC_VWZ_08_OtherRole_CannotPlaceReferral(string role)
+    {
+        // Arrange
+        var client = await AppointmentTestHelpers.LoggedInClientAsync(role);
+        var bsn = CreateValidBsn();
+
+        // Act
+        var response = await PlaceReferralAsync(client, bsn);
+
+        // Assert
+        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.HasCount(0, await GetReferralsAsync(bsn));
     }
 }
