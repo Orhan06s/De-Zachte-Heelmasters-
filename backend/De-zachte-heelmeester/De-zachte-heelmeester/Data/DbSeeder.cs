@@ -15,6 +15,7 @@ namespace De_zachte_heelmeester.Data
         public const string TestPatientEmail = "patient@test.nl";
         public const string TestSpecialistEmail = "cardioloog@test.nl";
         public const string TestSecondSpecialistEmail = "cardioloog2@test.nl";
+        public const string TestEmployeeEmail = "medewerker@test.nl";
 
         // A made-up BSN that passes the elfproef
         private const string TestPatientBsn = "123456782";
@@ -46,7 +47,7 @@ namespace De_zachte_heelmeester.Data
         }
 
                      /// <summary>
-        /// Adds three test patients and two cardiologists for the demo.
+        /// Adds three test patients, two cardiologists and an administrative employee for the demo.
         /// Every part is only added if it does not exist yet, so starting the API twice is safe.
         /// </summary>
         public static async Task SeedTestDataAsync(
@@ -73,6 +74,10 @@ namespace De_zachte_heelmeester.Data
                 "Test Cardioloog", WorkDays.MondayToFriday, password);
             await AddSpecialistAsync(context, userManager, TestEmail(emailBase, "cardioloog2", TestSecondSpecialistEmail),
                 "Test Cardioloog 2", WorkDays.Monday | WorkDays.Tuesday | WorkDays.Wednesday | WorkDays.Thursday, password);
+
+            // An administrative employee (AFS-05), who sees all agendas and can reschedule appointments.
+            // Only an account with the role, the employee needs no other details.
+            await GetOrCreateUserAsync(userManager, TestEmail(emailBase, "medewerker", TestEmployeeEmail), "Medewerker", password);
         }
 
         // A patient with an account, a profile and referrals, only added if they do not exist yet
