@@ -69,6 +69,17 @@ describe('selectRole', () => {
 
 // LOG-05 AC4: an account without a role gets the message and is not logged in
 describe('login', () => {
+  // LOG-05 AC3: the choose screen knows all roles right after logging in
+  it('keeps all roles of the account after logging in', async () => {
+    api.post.mockResolvedValue({ data: { roles: ['Specialist', 'Patient'] } })
+    const auth = useAuthStore()
+
+    const result = await auth.login('a@test.nl', 'Welkom123!')
+
+    expect(result).toBe('logged-in')
+    expect(auth.availableRoles).toEqual(['Specialist', 'Patient'])
+  })
+
   it('account without a role gives the message', async () => {
     const message = 'Je account heeft nog geen rol. Neem contact op met de beheerder.'
     api.post.mockRejectedValue(apiError(403, message))

@@ -15,6 +15,7 @@ public class RoleRecognitionIntegrationTest
     private const string SelectRoleUrl = "/api/auth/select-role";
     private const string CurrentUserUrl = "/api/auth/me";
     private const string PatientOnlyUrl = "/api/appointments/referrals";
+    private const string SpecialistOnlyUrl = "/api/specialist/planning";
 
     // Text shown to the user, so it stays in Dutch.
     private const string NoRoleMessage = "Je account heeft nog geen rol. Neem contact op met de beheerder.";
@@ -61,6 +62,13 @@ public class RoleRecognitionIntegrationTest
 
         var login = await client.PostAsJsonAsync(LoginUrl, new { email, password = Password });
         Assert.AreEqual(2, (await login.Content.ReadFromJsonAsync<LoginResponse>())!.Roles.Count, "Both roles, so the frontend asks to choose.");
+
+        // Before choosing he is logged in, but he can use the pages of neither role
+        var meBeforeChoice = await GetCurrentUserAsync(client);
+        Assert.AreEqual(0, meBeforeChoice.Roles.Count, "Before choosing he has no role yet.");
+        CollectionAssert.AreEquivalent(new List<string> { "Specialist", "Patient" }, meBeforeChoice.AvailableRoles);
+        Assert.AreEqual(HttpStatusCode.Forbidden, (await client.GetAsync(SpecialistOnlyUrl)).StatusCode, "Before choosing no specialist pages.");
+        Assert.AreEqual(HttpStatusCode.Forbidden, (await client.GetAsync(PatientOnlyUrl)).StatusCode, "Before choosing no patient pages.");
 
         var select = await client.PostAsJsonAsync(SelectRoleUrl, new { role = "Specialist" });
         var me = await GetCurrentUserAsync(client);
