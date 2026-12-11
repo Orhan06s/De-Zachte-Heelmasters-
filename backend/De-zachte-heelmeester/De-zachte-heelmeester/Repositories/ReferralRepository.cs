@@ -24,10 +24,35 @@ public class ReferralRepository : IReferralRepository
     public async Task<List<Referral>> GetByPatientBsnAsync(string bsn)
     {
         return await _context.Referrals
-            .Include(r => r.CareTreatment)
             .Where(r => r.PatientBSN == bsn)
             .OrderByDescending(r => r.ReferralId)
+            .Select(r => new Referral
+            {
+                ReferralId = r.ReferralId,
+                PatientBSN = r.PatientBSN,
+                CareCode = r.CareCode,
+                CareTreatment = r.CareTreatment,
+                Explanation = r.Explanation,
+                CreatedByUserId = r.CreatedByUserId,
+                CreatedAt = r.CreatedAt,
+                Attachments = r.Attachments
+                    .Select(a => new ReferralAttachment
+                    {
+                        ReferralAttachmentId = a.ReferralAttachmentId,
+                        ReferralId = a.ReferralId,
+                        FileName = a.FileName,
+                        ContentType = a.ContentType,
+                        Size = a.Size
+                    })
+                    .ToList()
+            })
             .ToListAsync();
+    }
+
+    public async Task AddAsync(Referral referral)
+    {
+        _context.Referrals.Add(referral);
+        await _context.SaveChangesAsync();
     }
 
     // AFS-01 AC5: an appointment counts until it is cancelled, also when it is over.

@@ -23,6 +23,7 @@ namespace De_zachte_heelmeester.Data
         public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
         public DbSet<Referral> Referrals => Set<Referral>();
         public DbSet<CareTreatment> CareTreatments => Set<CareTreatment>();
+        public DbSet<ReferralAttachment> ReferralAttachments => Set<ReferralAttachment>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -100,6 +101,20 @@ namespace De_zachte_heelmeester.Data
                 .WithMany()
                 .HasForeignKey(r => r.CareCode)
                 .OnDelete(DeleteBehavior.Restrict);
+            
+            // Huisarts (account) - Referral (1 to many): who placed the referral
+            builder.Entity<Referral>()
+                .HasOne(r => r.CreatedBy)
+                .WithMany()
+                .HasForeignKey(r => r.CreatedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Referral - ReferralAttachment (1 to many)
+            builder.Entity<ReferralAttachment>()
+                .HasOne(a => a.Referral)
+                .WithMany(r => r.Attachments)
+                .HasForeignKey(a => a.ReferralId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // List of care treatments from the case, filled by the migration
             builder.Entity<CareTreatment>()
