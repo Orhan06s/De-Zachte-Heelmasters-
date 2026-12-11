@@ -103,10 +103,10 @@ public class ReferralServiceTest
         Assert.IsTrue(result.Any(e => e.Field == "careCode"));
         _mockReferralRepository.Verify(r => r.AddAsync(It.IsAny<Referral>()), Times.Never);
     }
-    
+
     [TestMethod]
-    [TestProperty("VWZ-01", "Patient")]
-    public async Task CreateAsync_PatientNotFound_ReturnsPatientError()
+    [TestProperty("VWZ-02", "AC1")]
+    public async Task CreateAsync_UnknownPatient_CreatesPatientWithoutAccount()
     {
         // Arrange
         var request = ValidRequest();
@@ -116,10 +116,28 @@ public class ReferralServiceTest
         var result = await _referralService.CreateAsync(request, GeneralPractitionerUserId);
 
         // Assert
-        Assert.IsTrue(result.Any(e => e.Field == "patientBsn"));
+        Assert.HasCount(0, result);
+        _mockPatientRepository.Verify(r => r.AddAsync(It.Is<Patient>(p => p.BSN == "111222333" && p.UserId == null)), Times.Once);
+        _mockReferralRepository.Verify(r => r.AddAsync(It.IsAny<Referral>()), Times.Once);
+    }
+
+    [TestMethod]
+    [TestProperty("VWZ-02", "AC3")]
+    public async Task CreateAsync_InvalidBsn_ReturnsBsnErrorAndSavesNothing()
+    {
+        // Arrange
+        var request = ValidRequest();
+        request.PatientBsn = "123456789";
+
+        // Act
+        var result = await _referralService.CreateAsync(request, GeneralPractitionerUserId);
+
+        // Assert
+        Assert.IsTrue(result.Any(e => e.Field == "patientBsn" && e.Message == "Vul een geldig BSN in."));
+        _mockPatientRepository.Verify(r => r.AddAsync(It.IsAny<Patient>()), Times.Never);
         _mockReferralRepository.Verify(r => r.AddAsync(It.IsAny<Referral>()), Times.Never);
     }
-    
+
     [TestMethod]
     [TestProperty("VWZ-01", "Toelichting")]
     public async Task CreateAsync_ExplanationTooLong_ReturnsExplanationError()
