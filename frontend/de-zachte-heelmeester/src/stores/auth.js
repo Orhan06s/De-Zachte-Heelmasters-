@@ -73,6 +73,29 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function forgotPassword(email) {
+    return passwordRequest('/api/auth/forgot-password', { email })
+  }
+
+  async function resetPassword(userId, token, newPassword) {
+    return passwordRequest('/api/auth/reset-password', { userId, token, newPassword })
+  }
+
+  async function passwordRequest(path, payload) {
+    loading.value = true
+    error.value = null
+    errors.value = []
+    try {
+      const response = await api.post(path, payload)
+      return response.data.message
+    } catch (e) {
+      error.value = errorMessage(e)
+      return null
+    } finally {
+      loading.value = false
+    }
+  }
+
   async function fetchCurrentUser() {
     try {
       const response = await api.get('/api/auth/me')
@@ -84,6 +107,6 @@ export const useAuthStore = defineStore('auth', () => {
 
   return {
     loading, error, errors, roles, accessMessage, checkEmailMessage,
-    register, login, verifyCode, fetchCurrentUser,
+    register, login, verifyCode, fetchCurrentUser, forgotPassword, resetPassword,
   }
 })

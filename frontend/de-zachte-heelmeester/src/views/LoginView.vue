@@ -87,6 +87,8 @@ function logInAgain() {
                     </div>
                 </div>
 
+                <RouterLink :to="{ name: 'forgot-password' }" class="app-link">Wachtwoord vergeten?</RouterLink>
+
                 <ErrorSummary :message="auth.error" />
                 <button type="submit" class="app-button" :disabled="auth.loading || !email || !password">
                     {{ auth.loading ? 'Bezig met inloggen...' : 'Inloggen' }}
