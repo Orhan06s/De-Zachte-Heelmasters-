@@ -4,6 +4,8 @@ import LoginView from '@/views/LoginView.vue'
 import StartView from '@/views/StartView.vue'
 import ChooseReferralView from '@/views/ChooseReferralView.vue'
 import MakeAppointmentView from '@/views/MakeAppointmentView.vue'
+import MyAppointmentsView from '@/views/MyAppointmentsView.vue'
+import PatientDossierView from '@/views/PatientDossierView.vue'
 import PlanningView from '@/views/PlanningView.vue'
 import ChooseRoleView from '@/views/ChooseRoleView.vue'
 import { useAuthStore } from '@/stores/auth.js'
@@ -19,15 +21,72 @@ const router = createRouter({
     { path: '/registreren', name: 'register', component: RegisterView },
     { path: '/inloggen', name: 'login', component: LoginView },
     // LOG-05 AC3: every logged-in user may open this page, the page shows his own roles
-    { path: '/rol-kiezen', name: 'choose-role', component: ChooseRoleView, meta: { roles: allRoles } },
-    { path: '/patient', name: 'patient-start', component: StartView, meta: { title: 'patiënt', roles: ['Patient'] } },
-    { path: '/patient/afspraak-maken', name: 'make-appointment', component: ChooseReferralView, meta: { roles: ['Patient'] } },
-    { path: '/patient/afspraak-maken/:referralId', name: 'choose-moment', component: MakeAppointmentView, meta: { roles: ['Patient'] } },
-    { path: '/huisarts', name: 'general-practitioner-start', component: StartView, meta: { title: 'huisarts', roles: ['Huisarts'] } },
-    { path: '/specialist', name: 'specialist-start', component: StartView, meta: { title: 'specialist', roles: ['Specialist'] } },
-    { path: '/specialist/planning', name: 'specialist-planning', component: PlanningView, meta: { roles: ['Specialist'] } },
-    { path: '/medewerker', name: 'employee-start', component: StartView, meta: { title: 'medewerker', roles: ['Medewerker'] } },
-    { path: '/beheerder', name: 'admin-start', component: StartView, meta: { title: 'beheerder', roles: ['Beheerder'] } },
+    {
+      path: '/rol-kiezen',
+      name: 'choose-role',
+      component: ChooseRoleView,
+      meta: { roles: allRoles },
+    },
+    {
+      path: '/patient',
+      name: 'patient-start',
+      component: StartView,
+      meta: { title: 'patiënt', roles: ['Patient'] },
+    },
+    {
+      path: '/patient/afspraken',
+      name: 'my-appointments',
+      component: MyAppointmentsView,
+      meta: { roles: ['Patient'] },
+    },
+    {
+      path: '/patient/afspraak-maken',
+      name: 'make-appointment',
+      component: ChooseReferralView,
+      meta: { roles: ['Patient'] },
+    },
+    {
+      path: '/patient/afspraak-maken/:referralId',
+      name: 'choose-moment',
+      component: MakeAppointmentView,
+      meta: { roles: ['Patient'] },
+    },
+    {
+      path: '/huisarts',
+      name: 'general-practitioner-start',
+      component: StartView,
+      meta: { title: 'huisarts', roles: ['Huisarts'] },
+    },
+    {
+      path: '/huisarts/patienten/:bsn',
+      name: 'patient-dossier',
+      component: PatientDossierView,
+      meta: { roles: ['Huisarts'] },
+    },
+    {
+      path: '/specialist',
+      name: 'specialist-start',
+      component: StartView,
+      meta: { title: 'specialist', roles: ['Specialist'] },
+    },
+    {
+      path: '/specialist/planning',
+      name: 'specialist-planning',
+      component: PlanningView,
+      meta: { roles: ['Specialist'] },
+    },
+    {
+      path: '/medewerker',
+      name: 'employee-start',
+      component: StartView,
+      meta: { title: 'medewerker', roles: ['Medewerker'] },
+    },
+    {
+      path: '/beheerder',
+      name: 'admin-start',
+      component: StartView,
+      meta: { title: 'beheerder', roles: ['Beheerder'] },
+    },
   ],
 })
 

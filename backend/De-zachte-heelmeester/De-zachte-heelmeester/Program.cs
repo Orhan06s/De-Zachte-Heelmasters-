@@ -101,9 +101,11 @@ namespace De_zachte_heelmeester
             builder.Services.AddScoped<IReferralRepository, ReferralRepository>();
             builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
             builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+            builder.Services.AddScoped<ICareTreatmentRepository, CareTreatmentRepository>();
+            builder.Services.AddScoped<IReferralService, ReferralService>();
+            builder.Services.AddScoped<IAppointmentChangeService, AppointmentChangeService>();
             builder.Services.Configure<LoginOptions>(builder.Configuration.GetSection("Login"));
             builder.Services.AddScoped<IPlanningService, PlanningService>();
-
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("VueFrontend", policy =>

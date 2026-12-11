@@ -900,7 +900,7 @@ namespace De_zachte_heelmeester.Migrations
 
                     b.ToTable("Patients", t =>
                         {
-                            t.HasCheckConstraint("CK_Patients_BSN", "[BSN] <> '000000000'\r\nAND CASE\r\n    WHEN LEN([BSN]) = 9 AND [BSN] NOT LIKE '%[^0-9]%' THEN\r\n        ( CAST(SUBSTRING([BSN], 1, 1) AS INT) * 9\r\n        + CAST(SUBSTRING([BSN], 2, 1) AS INT) * 8\r\n        + CAST(SUBSTRING([BSN], 3, 1) AS INT) * 7\r\n        + CAST(SUBSTRING([BSN], 4, 1) AS INT) * 6\r\n        + CAST(SUBSTRING([BSN], 5, 1) AS INT) * 5\r\n        + CAST(SUBSTRING([BSN], 6, 1) AS INT) * 4\r\n        + CAST(SUBSTRING([BSN], 7, 1) AS INT) * 3\r\n        + CAST(SUBSTRING([BSN], 8, 1) AS INT) * 2\r\n        - CAST(SUBSTRING([BSN], 9, 1) AS INT) ) % 11\r\n    ELSE 1\r\nEND = 0");
+                            t.HasCheckConstraint("CK_Patients_BSN", "[BSN] <> '000000000'\nAND CASE\n    WHEN LEN([BSN]) = 9 AND [BSN] NOT LIKE '%[^0-9]%' THEN\n        ( CAST(SUBSTRING([BSN], 1, 1) AS INT) * 9\n        + CAST(SUBSTRING([BSN], 2, 1) AS INT) * 8\n        + CAST(SUBSTRING([BSN], 3, 1) AS INT) * 7\n        + CAST(SUBSTRING([BSN], 4, 1) AS INT) * 6\n        + CAST(SUBSTRING([BSN], 5, 1) AS INT) * 5\n        + CAST(SUBSTRING([BSN], 6, 1) AS INT) * 4\n        + CAST(SUBSTRING([BSN], 7, 1) AS INT) * 3\n        + CAST(SUBSTRING([BSN], 8, 1) AS INT) * 2\n        - CAST(SUBSTRING([BSN], 9, 1) AS INT) ) % 11\n    ELSE 1\nEND = 0");
 
                             t.HasCheckConstraint("CK_Patients_Email", "[Email] IS NULL OR [Email] LIKE '%_@_%._%'");
                         });
@@ -919,6 +919,16 @@ namespace De_zachte_heelmeester.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Explanation")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<string>("PatientBSN")
                         .IsRequired()
                         .HasMaxLength(9)
@@ -928,9 +938,46 @@ namespace De_zachte_heelmeester.Migrations
 
                     b.HasIndex("CareCode");
 
+                    b.HasIndex("CreatedByUserId");
+
                     b.HasIndex("PatientBSN");
 
                     b.ToTable("Referrals");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.ReferralAttachment", b =>
+                {
+                    b.Property<int>("ReferralAttachmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ReferralAttachmentId"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int>("ReferralId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("ReferralAttachmentId");
+
+                    b.HasIndex("ReferralId");
+
+                    b.ToTable("ReferralAttachments");
                 });
 
             modelBuilder.Entity("De_zachte_heelmeester.Models.TimeSlot", b =>
@@ -1269,6 +1316,11 @@ namespace De_zachte_heelmeester.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("De_zachte_heelmeester.Models.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("De_zachte_heelmeester.Models.Patient", "Patient")
                         .WithMany()
                         .HasForeignKey("PatientBSN")
@@ -1277,7 +1329,20 @@ namespace De_zachte_heelmeester.Migrations
 
                     b.Navigation("CareTreatment");
 
+                    b.Navigation("CreatedBy");
+
                     b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.ReferralAttachment", b =>
+                {
+                    b.HasOne("De_zachte_heelmeester.Models.Referral", "Referral")
+                        .WithMany("Attachments")
+                        .HasForeignKey("ReferralId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Referral");
                 });
 
             modelBuilder.Entity("De_zachte_heelmeester.Models.TimeSlot", b =>
@@ -1366,6 +1431,8 @@ namespace De_zachte_heelmeester.Migrations
             modelBuilder.Entity("De_zachte_heelmeester.Models.Referral", b =>
                 {
                     b.Navigation("Appointments");
+
+                    b.Navigation("Attachments");
                 });
 
             modelBuilder.Entity("De_zachte_heelmeester.Models.TimeSlot", b =>
