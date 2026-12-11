@@ -11,8 +11,11 @@ public static class ActiveRole
     // Remembers the chosen role in the cookie, so it stays when Identity refreshes the cookie
     public const string ClaimType = "active_role";
 
+    // A user with more roles who has not chosen yet has no role at all, so he cannot use any page
+    public const string NotChosenYet = "";
+
     /// <summary>
-    /// Removes every role from the user except the chosen one.
+    /// Removes every role from the user except the chosen one. With NotChosenYet every role is removed.
     /// </summary>
     public static void Keep(ClaimsPrincipal principal, string role)
     {

@@ -21,9 +21,20 @@ public class RoleSignInService : IRoleSignInService
     public Task<IList<string>> GetRolesAsync(User user) => _userManager.GetRolesAsync(user);
 
     /// <summary>
-    /// Logs the user in with all his roles. With more roles the frontend asks him to choose one first.
+    /// Logs the user in with his role. With more roles he is logged in without a role,
+    /// so he cannot use any page until he has chosen one (select-role).
     /// </summary>
-    public Task SignInAsync(User user) => _signInManager.SignInAsync(user, isPersistent: false);
+    public async Task SignInAsync(User user)
+    {
+        var roles = await _userManager.GetRolesAsync(user);
+        if (roles.Count <= 1)
+        {
+            await _signInManager.SignInAsync(user, isPersistent: false);
+            return;
+        }
+
+        await SignInWithRoleAsync(user, ActiveRole.NotChosenYet);
+    }
 
     /// <summary>
     /// Logs the user in again with only the chosen role. False when the user does not have this role.
@@ -36,6 +47,13 @@ public class RoleSignInService : IRoleSignInService
             return false;
         }
 
+        await SignInWithRoleAsync(user, role);
+        return true;
+    }
+
+    // Writes the login cookie with only this role, or without a role for NotChosenYet
+    private async Task SignInWithRoleAsync(User user, string role)
+    {
         var principal = await _signInManager.CreateUserPrincipalAsync(user);
         ActiveRole.Keep(principal, role);
 
@@ -43,7 +61,5 @@ public class RoleSignInService : IRoleSignInService
             IdentityConstants.ApplicationScheme,
             principal,
             new AuthenticationProperties { IsPersistent = false });
-
-        return true;
     }
 }
