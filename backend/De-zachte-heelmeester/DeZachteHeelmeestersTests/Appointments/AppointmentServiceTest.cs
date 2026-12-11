@@ -221,6 +221,30 @@ public class AppointmentServiceTest
         Assert.AreEqual("Cardiologie", result[0].Specialization);
         Assert.AreEqual(45, result[0].DurationMinutes, "3 quarters is 45 minutes.");
     }
+    
+    [TestMethod]
+    [TestProperty("VWZ-01", "AC2")]
+    public async Task TC_VWZ_02_GetReferralsAsync_WithExplanationAndAttachment_ReturnsBoth()
+    {
+        // Arrange: the huisarts added an explanation and one PDF
+        var referral = CardiologyReferral();
+        referral.Explanation = "Pijn op de borst bij inspanning.";
+        referral.Attachments =
+        [
+            new ReferralAttachment { ReferralAttachmentId = 7, FileName = "ecg.pdf", ContentType = "application/pdf", Size = 2048 }
+        ];
+        _mockReferralRepository.Setup(r => r.GetByPatientBsnAsync(Bsn))
+            .ReturnsAsync(new List<Referral> { referral });
+
+        // Act
+        var result = await _appointmentService.GetReferralsAsync(UserId);
+
+        // Assert
+        Assert.AreEqual("Pijn op de borst bij inspanning.", result[0].Explanation);
+        Assert.HasCount(1, result[0].Attachments);
+        Assert.AreEqual(7, result[0].Attachments[0].ReferralAttachmentId);
+        Assert.AreEqual("ecg.pdf", result[0].Attachments[0].FileName);
+    }
 
     [TestMethod]
     [TestProperty("AFS-01", "AC1")]
