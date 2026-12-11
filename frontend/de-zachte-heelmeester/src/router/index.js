@@ -11,21 +11,18 @@ import ChooseRoleView from '@/views/ChooseRoleView.vue'
 import { useAuthStore } from '@/stores/auth.js'
 import { startPageFor, hasAccess } from '@/utils/startPage.js'
 
-// The role names as in DbSeeder
-const allRoles = ['Patient', 'Huisarts', 'Specialist', 'Medewerker', 'Beheerder']
-
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', redirect: '/inloggen' },
     { path: '/registreren', name: 'register', component: RegisterView },
     { path: '/inloggen', name: 'login', component: LoginView },
-    // LOG-05 AC3: every logged-in user may open this page, the page shows his own roles
+    // LOG-05 AC3: for every logged-in user, whatever his roles are
     {
       path: '/rol-kiezen',
       name: 'choose-role',
       component: ChooseRoleView,
-      meta: { roles: allRoles },
+      meta: { requiresLogin: true },
     },
     {
       path: '/patient',
@@ -93,21 +90,25 @@ const router = createRouter({
 // Runs before every page change
 router.beforeEach(async (to) => {
   const allowedRoles = to.meta.roles
-  if (!allowedRoles) {
+  if (!allowedRoles && !to.meta.requiresLogin) {
     return true // page for everyone
   }
 
   const auth = useAuthStore()
-  if (auth.roles.length === 0) {
+  if (auth.availableRoles.length === 0) {
     await auth.fetchCurrentUser() // after a page refresh the store is empty
   }
 
-  if (auth.roles.length === 0) {
+  if (auth.availableRoles.length === 0) {
     return { name: 'login' } // not logged in
   }
 
+  if (to.meta.requiresLogin) {
+    return true // LOG-05: the page to choose a role
+  }
+
   // LOG-05 AC3: with more roles the user first chooses as who he continues
-  if (auth.roles.length > 1 && to.name !== 'choose-role') {
+  if (auth.roles.length !== 1) {
     return { name: 'choose-role' }
   }
 

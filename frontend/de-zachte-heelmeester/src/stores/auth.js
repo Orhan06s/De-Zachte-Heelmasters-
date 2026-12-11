@@ -47,6 +47,7 @@ export const useAuthStore = defineStore('auth', () => {
       }
 
       roles.value = response.data.roles
+      availableRoles.value = response.data.roles
       return 'logged-in'
     } catch (e) {
       roles.value = []
@@ -65,6 +66,7 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       const response = await api.post('/api/auth/verify-code', { email, code })
       roles.value = response.data.roles
+      availableRoles.value = response.data.roles
       checkEmailMessage.value = null
       return 'logged-in'
     } catch (e) {
