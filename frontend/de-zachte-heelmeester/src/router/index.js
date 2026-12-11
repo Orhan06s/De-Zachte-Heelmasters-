@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import RegisterView from '@/views/RegisterView.vue'
 import LoginView from '@/views/LoginView.vue'
+import ForgotPasswordView from '@/views/ForgotPasswordView.vue'
+import ResetPasswordView from '@/views/ResetPasswordView.vue'
 import StartView from '@/views/StartView.vue'
 import ChooseReferralView from '@/views/ChooseReferralView.vue'
 import MakeAppointmentView from '@/views/MakeAppointmentView.vue'
@@ -15,6 +17,8 @@ const router = createRouter({
     { path: '/', redirect: '/inloggen' },
     { path: '/registreren', name: 'register', component: RegisterView },
     { path: '/inloggen', name: 'login', component: LoginView },
+    { path: '/wachtwoord-vergeten', name: 'forgot-password', component: ForgotPasswordView },
+    { path: '/reset-password', name: 'reset-password', component: ResetPasswordView },
     { path: '/patient', name: 'patient-start', component: StartView, meta: { title: 'patiënt', roles: ['Patient'] } },
     { path: '/patient/afspraak-maken', name: 'make-appointment', component: ChooseReferralView, meta: { roles: ['Patient'] } },
     { path: '/patient/afspraak-maken/:referralId', name: 'choose-moment', component: MakeAppointmentView, meta: { roles: ['Patient'] } },

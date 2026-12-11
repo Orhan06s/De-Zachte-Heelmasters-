@@ -1,5 +1,6 @@
 ﻿using De_zachte_heelmeester.Models;
 using De_zachte_heelmeester.Services;
+using De_zachte_heelmeester.Validators;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -21,17 +22,20 @@ public class AuthController : ControllerBase
     private readonly SignInManager<User> _signInManager;
     private readonly ILoginCodeService _loginCodes;
     private readonly LoginOptions _loginOptions;
+    private readonly IMailService _mailService;
 
     public AuthController(
         UserManager<User> userManager,
         SignInManager<User> signInManager,
         ILoginCodeService loginCodes,
-        IOptions<LoginOptions> loginOptions)
+        IOptions<LoginOptions> loginOptions,
+        IMailService mailService)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _loginCodes = loginCodes;
         _loginOptions = loginOptions.Value;
+        _mailService = mailService;
     }
 
     /// <summary>
@@ -133,5 +137,74 @@ public class AuthController : ControllerBase
 
         var roles = await _userManager.GetRolesAsync(user);
         return Ok(new { email = user.Email, roles });
+    }
+
+
+    /// <summary>
+    /// Sends a password-reset link when the email address belongs to an account.
+    /// The response is deliberately identical for known and unknown addresses.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("forgot-password")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
+    {
+        var user = await _userManager.FindByEmailAsync(request.Email);
+        if (user == null || string.IsNullOrEmpty(user.Email))
+        {
+            return Ok(new { message = "Als dit e-mailadres bij ons bekend is, ontvang je een e-mail met een link om je wachtwoord opnieuw in te stellen." });
+        }
+
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var resetUrl = FrontendUrls.CreatePasswordResetUrl(
+            Request, user.Id, token);
+        var subject = "Wachtwoord opnieuw instellen";
+        var body = $"Je hebt gevraagd om je wachtwoord opnieuw in te stellen.\n\n" +
+                   $"Open de volgende link om een nieuw wachtwoord in te stellen: {resetUrl}\n\n" +
+                   "Heb je dit niet aangevraagd? Dan kun je deze e-mail veilig negeren.";
+
+        await _mailService.SendAsync(user.Email, subject, body);
+
+        return Ok(new { message = "Als dit e-mailadres bij ons bekend is, ontvang je een e-mail met een link om je wachtwoord opnieuw in te stellen." });
+    }
+
+    /// <summary>
+    /// Validates a password-reset token and sets the user's new password.
+    /// Identity invalidates the token after a successful reset by updating the security stamp.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("reset-password")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.UserId) ||
+            string.IsNullOrWhiteSpace(request.Token) ||
+            string.IsNullOrEmpty(request.NewPassword))
+        {
+            return BadRequest(new { message = "De link of het nieuwe wachtwoord is ongeldig." });
+        }
+
+        // Keep the complete application password policy, including the rule that
+        // Identity's built-in password validator does not cover (three repeated characters).
+        var passwordErrors = PasswordPolicy.Validate(request.NewPassword);
+        if (passwordErrors.Count > 0)
+        {
+            return BadRequest(new { message = string.Join(" ", passwordErrors) });
+        }
+
+        var user = await _userManager.FindByIdAsync(request.UserId);
+        if (user == null)
+        {
+            return BadRequest(new { message = "Deze link is niet meer geldig. Vraag een nieuwe link aan." });
+        }
+
+        var result = await _userManager.ResetPasswordAsync(user, request.Token, request.NewPassword);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new { message = "Deze link is niet meer geldig. Vraag een nieuwe link aan." });
+        }
+
+        return Ok(new { message = "Je wachtwoord is gewijzigd. Je kunt nu inloggen met je nieuwe wachtwoord." });
     }
 }
