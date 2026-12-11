@@ -33,6 +33,24 @@ public class AppointmentRepository : IAppointmentRepository
     }
 
     /// <summary>
+    /// AFS-05: the appointments of all specialists on one day, per specialist and earliest first.
+    /// Cancelled appointments are left out.
+    /// </summary>
+    public async Task<List<Appointment>> GetAgendasAsync(DateOnly date)
+    {
+        var day = date.ToDateTime(TimeOnly.MinValue);
+
+        return await _context.Appointments
+            .Include(a => a.TimeSlot).ThenInclude(t => t.Employee)
+            .Include(a => a.Patient)
+            .Include(a => a.Referral)
+            .Where(a => a.TimeSlot.Date == day && a.Status != AppointmentStatus.Cancelled)
+            .OrderBy(a => a.TimeSlot.Employee.Name)
+            .ThenBy(a => a.TimeSlot.StartTime)
+            .ToListAsync();
+    }
+
+    /// <summary>
     /// The appointments of one patient that are not cancelled, earliest first, with the specialist and the care treatment.
     /// </summary>
     public async Task<List<Appointment>> GetByPatientBsnAsync(string bsn)
