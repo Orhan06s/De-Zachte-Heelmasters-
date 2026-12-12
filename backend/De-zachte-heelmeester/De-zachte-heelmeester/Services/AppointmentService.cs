@@ -13,6 +13,7 @@ public class AppointmentService : IAppointmentService
     private readonly IPatientRepository _patientRepository;
     private readonly ITimeSlotRepository _timeSlotRepository;
     private readonly IReferralRepository _referralRepository;
+    private readonly IAppointmentRepository _appointmentRepository;
     private readonly TimeProvider _clock;
 
     public AppointmentService(
@@ -20,12 +21,14 @@ public class AppointmentService : IAppointmentService
         IPatientRepository patientRepository,
         ITimeSlotRepository timeSlotRepository,
         IReferralRepository referralRepository,
+        IAppointmentRepository appointmentRepository,
         TimeProvider clock)
     {
         _employeeRepository = employeeRepository;
         _patientRepository = patientRepository;
         _timeSlotRepository = timeSlotRepository;
         _referralRepository = referralRepository;
+        _appointmentRepository = appointmentRepository;
         _clock = clock;
     }
 
@@ -85,12 +88,38 @@ public class AppointmentService : IAppointmentService
             return new ReferralSlotsResult(false, new List<ReferralSlotResponse>());
         }
 
+        var movingTimeSlotId = reschedule ? await GetTimeSlotIdOfReferralAsync(referral) : null;
+        return new ReferralSlotsResult(true, await GetSlotsAsync(referral, from, to, movingTimeSlotId));
+    }
+
+    /// <summary>
+    /// AFS-05: the free moments to reschedule an appointment, for an employee. The same moments as the patient sees
+    /// when he reschedules himself: all specialists who do the treatment, and the appointment itself does not block a moment.
+    /// ReferralFound is false when there is no appointment with this id or it is cancelled.
+    /// </summary>
+    public async Task<ReferralSlotsResult> GetAvailableSlotsForAppointmentAsync(int appointmentId, DateOnly? from, DateOnly? to = null)
+    {
+        var appointment = await _appointmentRepository.GetByIdAsync(appointmentId);
+        var referral = appointment == null || appointment.Status == AppointmentStatus.Cancelled
+            ? null
+            : await _referralRepository.GetByIdAsync(appointment.ReferralId);
+        if (appointment == null || referral == null)
+        {
+            return new ReferralSlotsResult(false, new List<ReferralSlotResponse>());
+        }
+
+        return new ReferralSlotsResult(true, await GetSlotsAsync(referral, from, to, appointment.TimeSlotId));
+    }
+
+    // The free moments for a referral at every specialist who does the treatment. The time slot movingTimeSlotId
+    // does not block a moment, for the appointment that is being rescheduled (AFS-04 and AFS-05).
+    private async Task<List<ReferralSlotResponse>> GetSlotsAsync(Referral referral, DateOnly? from, DateOnly? to, int? movingTimeSlotId)
+    {
         var treatment = referral.CareTreatment;
         var specialists = await _employeeRepository.GetBySpecializationAsync(treatment.Specialization);
         var slots = new List<ReferralSlotResponse>();
         var firstDay = from ?? DateOnly.FromDateTime(DutchNow());
         var lastDay = GetLastDay(firstDay, to);
-        var movingTimeSlotId = reschedule ? await GetTimeSlotIdOfReferralAsync(referral) : null;
         var ownAppointments = (await _timeSlotRepository.GetBookedByPatientAsync(referral.PatientBSN, firstDay, lastDay))
             .Where(t => t.TimeSlotId != movingTimeSlotId)
             .ToList();
@@ -107,8 +136,7 @@ public class AppointmentService : IAppointmentService
             }
         }
 
-        var sorted = slots.OrderBy(s => s.Date).ThenBy(s => s.StartTime).ThenBy(s => s.SpecialistName).ToList();
-        return new ReferralSlotsResult(true, sorted);
+        return slots.OrderBy(s => s.Date).ThenBy(s => s.StartTime).ThenBy(s => s.SpecialistName).ToList();
     }
 
     // Without an end date one week, like before. Six weeks is enough for one month in the calendar

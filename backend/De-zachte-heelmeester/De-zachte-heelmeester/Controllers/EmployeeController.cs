@@ -24,11 +24,13 @@ public class EmployeeController : ControllerBase
 
     private readonly IPlanningService _planningService;
     private readonly IAppointmentChangeService _appointmentChangeService;
+    private readonly IAppointmentService _appointmentService;
 
-    public EmployeeController(IPlanningService planningService, IAppointmentChangeService appointmentChangeService)
+    public EmployeeController(IPlanningService planningService, IAppointmentChangeService appointmentChangeService, IAppointmentService appointmentService)
     {
         _planningService = planningService;
         _appointmentChangeService = appointmentChangeService;
+        _appointmentService = appointmentService;
     }
 
     /// <summary>
@@ -46,6 +48,30 @@ public class EmployeeController : ControllerBase
     public async Task<IActionResult> GetAgendas([FromQuery, BindRequired] DateOnly date)
     {
         return Ok(await _planningService.GetAgendasAsync(date));
+    }
+
+    /// <summary>
+    /// AC2: the free moments to reschedule an appointment, at every specialist who does the treatment.
+    /// The appointment itself does not block a moment. Without an end date seven days, at most six weeks.
+    /// </summary>
+    /// <response code="200">List of free moments. OverlapsOwnAppointment is true when the patient already has another appointment then.</response>
+    /// <response code="401">The user is not logged in.</response>
+    /// <response code="403">The user does not have the role Medewerker.</response>
+    /// <response code="404">There is no appointment with this id.</response>
+    [HttpGet("appointments/{appointmentId:int}/available")]
+    [ProducesResponseType(typeof(List<ReferralSlotResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAvailable(int appointmentId, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to)
+    {
+        var result = await _appointmentService.GetAvailableSlotsForAppointmentAsync(appointmentId, from, to);
+        if (!result.ReferralFound)
+        {
+            return NotFound(new { message = AppointmentNotFoundMessage });
+        }
+
+        return Ok(result.Slots);
     }
 
     /// <summary>
