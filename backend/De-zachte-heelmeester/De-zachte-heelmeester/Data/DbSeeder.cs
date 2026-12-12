@@ -17,11 +17,15 @@ namespace De_zachte_heelmeester.Data
         public const string TestSecondSpecialistEmail = "cardioloog2@test.nl";
         public const string TestGeneralPractitionerEmail = "huisarts@test.nl";
         public const string TestEmployeeEmail = "medewerker@test.nl";
+        public const string TestAdminEmail = "beheerder@test.nl";
+        public const string TestSpecialistPatientEmail = "longarts-patient@test.nl";
+        public const string TestNoRoleEmail = "geen-rol@test.nl";
 
         // A made-up BSN that passes the elfproef
         private const string TestPatientBsn = "123456782";
         private const string TestPatient2Bsn = "314159265";
         private const string TestPatient3Bsn = "271828183";
+        private const string TestSpecialistPatientBsn = "111222333";
 
         // Z0008 "Operatie hart", Cardiologie, 4 quarters of an hour
         private const string TestSurgeryCareCode = "Z0008";
@@ -33,8 +37,6 @@ namespace De_zachte_heelmeester.Data
             ApplicationDbContext context,
             RoleManager<IdentityRole> roleManager)
         {
-        
-
             // Roles: only create a role if it does not exist yet, so starting the API twice is safe
             foreach (var role in Roles)
             {
@@ -43,12 +45,11 @@ namespace De_zachte_heelmeester.Data
                     await roleManager.CreateAsync(new IdentityRole(role));
                 }
             }
-
-            // seeder data comes under this line
         }
-        
+
         /// <summary>
-        /// Adds a huisarts, three test patients, two cardiologists and an administrative employee for the demo.
+        /// Adds a test account for every role for the demo: a huisarts, three patients, two cardiologists,
+        /// a medewerker, a beheerder, a specialist who is also a patient (LOG-05 AC3) and an account without a role (LOG-05 AC4).
         /// Every part is only added if it does not exist yet, so starting the API twice is safe.
         /// </summary>
         public static async Task SeedTestDataAsync(
@@ -80,9 +81,20 @@ namespace De_zachte_heelmeester.Data
             await AddSpecialistAsync(context, userManager, TestEmail(emailBase, "cardioloog2", TestSecondSpecialistEmail),
                 "Test Cardioloog 2", WorkDays.Monday | WorkDays.Tuesday | WorkDays.Wednesday | WorkDays.Thursday, password);
 
-            // An administrative employee (AFS-05), who sees all agendas and can reschedule appointments.
-            // Only an account with the role, the employee needs no other details.
+            // Medewerker and beheerder, so every role can be shown in the demo
             await GetOrCreateUserAsync(userManager, TestEmail(emailBase, "medewerker", TestEmployeeEmail), "Medewerker", password);
+            await GetOrCreateUserAsync(userManager, TestEmail(emailBase, "beheerder", TestAdminEmail), "Beheerder", password);
+
+            // LOG-05 AC3: a lung specialist who is also a patient, so he chooses as who he continues.
+            // Another specialism than the cardiologists, so patients do not see him as a choice for a heart consult.
+            var specialistPatientEmail = TestEmail(emailBase, "longarts-patient", TestSpecialistPatientEmail);
+            await AddPatientAsync(context, userManager, password, TestSpecialistPatientBsn, "Lisa", "de Longarts",
+                specialistPatientEmail, generalPractitioner.Id, TestCareCode);
+            await AddSpecialistAsync(context, userManager, specialistPatientEmail,
+                "Test Longarts", WorkDays.MondayToFriday, password, "Longgeneeskunde");
+
+            // LOG-05 AC4: an account without a role, to show the message when logging in
+            await GetOrCreateUserAsync(userManager, TestEmail(emailBase, "geen-rol", TestNoRoleEmail), null, password);
         }
 
         // A patient with an account, a profile and referrals, only added if they do not exist yet
@@ -127,16 +139,23 @@ namespace De_zachte_heelmeester.Data
                 }
             }
         }
-        // A cardiologist with an account, only added if he does not exist yet
+
+        // A specialist with an account, only added if he does not exist yet. Without a specialism he is a cardiologist.
+        // An account that already exists (like a patient) also gets the role Specialist.
         private static async Task AddSpecialistAsync(
             ApplicationDbContext context,
             UserManager<User> userManager,
             string email,
             string name,
             WorkDays workDays,
-            string password)
+            string password,
+            string specialization = "Cardiologie")
         {
             var user = await GetOrCreateUserAsync(userManager, email, "Specialist", password);
+            if (!await userManager.IsInRoleAsync(user, "Specialist"))
+            {
+                await userManager.AddToRoleAsync(user, "Specialist");
+            }
 
             if (!await context.Employees.AnyAsync(e => e.UserId == user.Id))
             {
@@ -144,14 +163,15 @@ namespace De_zachte_heelmeester.Data
                 {
                     UserId = user.Id,
                     Name = name,
-                    Specialization = "Cardiologie",
+                    Specialization = specialization,
                     WorkDays = workDays
                 });
                 await context.SaveChangesAsync();
             }
         }
 
-        private static async Task<User> GetOrCreateUserAsync(UserManager<User> userManager, string email, string role, string password)
+        // An account with the role, or without a role when role is null. Only added if it does not exist yet.
+        private static async Task<User> GetOrCreateUserAsync(UserManager<User> userManager, string email, string? role, string password)
         {
             var user = await userManager.FindByEmailAsync(email);
             if (user != null)
@@ -166,10 +186,14 @@ namespace De_zachte_heelmeester.Data
                 throw new InvalidOperationException($"Test user {email} could not be created.");
             }
 
-            await userManager.AddToRoleAsync(user, role);
+            if (role != null)
+            {
+                await userManager.AddToRoleAsync(user, role);
+            }
+
             return user;
         }
-        
+
         // With a real address like zachteheelmeester@gmail.com the test accounts become
         // zachteheelmeester+patient@gmail.com etc., so all emails land in that one inbox.
         private static string TestEmail(string? emailBase, string name, string fallback)
@@ -182,7 +206,7 @@ namespace De_zachte_heelmeester.Data
             var at = emailBase.IndexOf('@');
             return $"{emailBase[..at]}+{name}{emailBase[at..]}";
         }
-        
+
         /// <summary>
         /// True for a test account made by TestEmail, like zachteheelmeester+patient@gmail.com.
         /// </summary>
