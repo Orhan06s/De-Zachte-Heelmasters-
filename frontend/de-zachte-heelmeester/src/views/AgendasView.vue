@@ -86,7 +86,8 @@ function goToDay(days) {
 <style scoped>
 .day {
   display: flex;
-  align-items: center;
+  /* The arrows are as high as the date field (48px), at the bottom they line up with the field and not with the label */
+  align-items: flex-end;
   gap: 1rem;
 }
 
