@@ -91,11 +91,13 @@ public class EmployeeRescheduleIntegrationTest
         // Act
         var slots = await GetAvailableAsync(employee, appointmentId, date);
 
-        // Assert: the colleague is free at 9:00 but not at 14:00, and the appointment that moves does not block its own time
+        // Assert: the colleague is free at 9:00 but not at 14:00. The current moment is not offered, but it does not block the times around it.
         Assert.IsTrue(slots.Any(s => s.SpecialistId == colleagueId && s.StartTime == "09:00"), "The colleague should be free at 09:00.");
         Assert.IsFalse(slots.Any(s => s.SpecialistId == colleagueId && s.StartTime == "14:00"), "14:00 is taken at the colleague.");
-        var ownTime = slots.Single(s => s.SpecialistId == specialistId && s.StartTime == "10:00");
-        Assert.IsFalse(ownTime.OverlapsOwnAppointment, "The appointment that is moved should not block its own time.");
+        Assert.IsFalse(slots.Any(s => s.SpecialistId == specialistId && s.StartTime == "10:00"),
+            "The current moment of the appointment is no new moment, so it should not be offered.");
+        var overlappingTime = slots.Single(s => s.SpecialistId == specialistId && s.StartTime == "09:30");
+        Assert.IsFalse(overlappingTime.OverlapsOwnAppointment, "The appointment that is moved should not block its own time.");
     }
 
     [TestMethod]
