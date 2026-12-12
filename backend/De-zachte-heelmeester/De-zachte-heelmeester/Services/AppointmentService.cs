@@ -108,7 +108,14 @@ public class AppointmentService : IAppointmentService
             return new ReferralSlotsResult(false, new List<ReferralSlotResponse>());
         }
 
-        return new ReferralSlotsResult(true, await GetSlotsAsync(referral, from, to, appointment.TimeSlotId));
+        // The current moment with the same specialist is no new moment, so it is left out.
+        // The same time with a colleague stays, that is how a colleague takes over the appointment.
+        var current = appointment.TimeSlot;
+        var currentDate = DateOnly.FromDateTime(current.Date);
+        var currentStart = Format(current.StartTime);
+        var slots = await GetSlotsAsync(referral, from, to, appointment.TimeSlotId);
+        slots.RemoveAll(slot => slot.SpecialistId == current.EmployeeId && slot.Date == currentDate && slot.StartTime == currentStart);
+        return new ReferralSlotsResult(true, slots);
     }
 
     // The free moments for a referral at every specialist who does the treatment. The time slot movingTimeSlotId
