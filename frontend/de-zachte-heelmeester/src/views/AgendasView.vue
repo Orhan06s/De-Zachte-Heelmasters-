@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useEmployeeStore } from '@/stores/employee.js'
 import ErrorSummary from '@/components/ErrorSummary.vue'
@@ -29,6 +29,21 @@ async function loadDay() {
   }
 }
 
+// AFS-05: one block per specialist, so the employee finds all appointments of an absent specialist together.
+// The API already sorts per specialist and then on time, so the order stays the same.
+const specialists = computed(() => {
+  const groups = []
+  for (const appointment of store.agendas) {
+    let group = groups.find((g) => g.specialistId === appointment.specialistId)
+    if (!group) {
+      group = { specialistId: appointment.specialistId, specialistName: appointment.specialistName, appointments: [] }
+      groups.push(group)
+    }
+    group.appointments.push(appointment)
+  }
+  return groups
+})
+
 function goToDay(days) {
   date.value = addDays(date.value || today, days)
 }
@@ -56,29 +71,43 @@ function goToDay(days) {
 
       <p v-if="store.loading">Bezig met laden...</p>
 
-      <section v-else-if="!store.error" class="app-card" aria-label="Afspraken" aria-live="polite">
-        <p v-if="store.agendas.length === 0" class="empty">Geen afspraken op deze dag.</p>
+      <div v-else-if="!store.error" class="agendas" aria-live="polite">
+        <section v-if="store.agendas.length === 0" class="app-card">
+          <p class="empty">Geen afspraken op deze dag.</p>
+        </section>
 
-        <!-- AFS-05 AC1: the appointments of all specialists, per specialist and earliest first -->
-        <ul v-else class="appointments">
-          <li v-for="appointment in store.agendas" :key="appointment.appointmentId" class="appointment">
-            <span class="time">{{ appointment.startTime }} - {{ appointment.endTime }}</span>
-            <span class="details">
-              <span class="patient">{{ appointment.patientName }}</span>
-              <span class="specialist">{{ appointment.specialistName }}</span>
+        <!-- AFS-05 AC1: the appointments of all specialists, a block per specialist and earliest first -->
+        <section
+          v-for="specialist in specialists"
+          :key="specialist.specialistId"
+          class="app-card"
+          :aria-labelledby="`specialist-${specialist.specialistId}`"
+        >
+          <div class="specialist-heading">
+            <span class="app-icon-box"><AppIcon name="user-round" :size="20" /></span>
+            <h2 :id="`specialist-${specialist.specialistId}`">{{ specialist.specialistName }}</h2>
+            <span class="count">
+              {{ specialist.appointments.length === 1 ? '1 afspraak' : `${specialist.appointments.length} afspraken` }}
             </span>
-            <span class="app-chip">{{ appointment.careCode }}</span>
-            <!-- AFS-05 AC2: a day in the past cannot be changed anymore -->
-            <RouterLink
-              v-if="date >= today"
-              :to="{ name: 'employee-reschedule', params: { appointmentId: appointment.appointmentId }, query: { datum: date } }"
-              class="app-button reschedule"
-            >
-              Verzetten
-            </RouterLink>
-          </li>
-        </ul>
-      </section>
+          </div>
+
+          <ul class="appointments">
+            <li v-for="appointment in specialist.appointments" :key="appointment.appointmentId" class="appointment">
+              <span class="time">{{ appointment.startTime }} - {{ appointment.endTime }}</span>
+              <span class="patient">{{ appointment.patientName }}</span>
+              <span class="app-chip">{{ appointment.careCode }}</span>
+              <!-- AFS-05 AC2: a day in the past cannot be changed anymore -->
+              <RouterLink
+                v-if="date >= today"
+                :to="{ name: 'employee-reschedule', params: { appointmentId: appointment.appointmentId }, query: { datum: date } }"
+                class="app-button reschedule"
+              >
+                Verzetten
+              </RouterLink>
+            </li>
+          </ul>
+        </section>
+      </div>
     </div>
   </main>
 </template>
@@ -158,19 +187,32 @@ function goToDay(days) {
   font-weight: 700;
 }
 
-.details {
-  flex: 1 1 200px;
+.agendas {
   display: flex;
   flex-direction: column;
+  gap: 1.5rem;
+}
+
+.specialist-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.specialist-heading h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.count {
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
 .patient {
-  font-weight: 700;
-}
-
-.specialist {
-  color: var(--muted);
-  font-size: 0.875rem;
+  flex: 1 1 200px;
 }
 
 .reschedule {
