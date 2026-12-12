@@ -9,7 +9,9 @@ const pages = {
   ],
   Huisarts: [],
   Specialist: [{ label: 'Planning', name: 'specialist-planning', activeOn: ['specialist-planning'] }],
-  Medewerker: [],
+  Medewerker: [
+    { label: 'Afspraken van de dag', name: 'employee-agendas', activeOn: ['employee-agendas', 'employee-reschedule'] },
+  ],
   Beheerder: [],
 }
 

@@ -93,9 +93,10 @@ export function specialistsAt(slots, date, startTime) {
 }
 
 // What a screen reader says for a time button. A time that overlaps with an own appointment says why it cannot be chosen.
-export function timeLabel(time) {
+// AFS-05: the employee hears that the patient has an appointment then, the patient hears that he has one
+export function timeLabel(time, plannedText = 'je hebt dan al een afspraak') {
   if (time.overlapsOwnAppointment) {
-    return `${time.startTime} tot ${time.endTime}, je hebt dan al een afspraak`
+    return `${time.startTime} tot ${time.endTime}, ${plannedText}`
   }
   const who = time.specialistCount === 1 ? '1 specialist vrij' : `${time.specialistCount} specialisten vrij`
   return `${time.startTime} tot ${time.endTime}, ${who}`

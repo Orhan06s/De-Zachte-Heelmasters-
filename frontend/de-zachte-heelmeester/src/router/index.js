@@ -7,6 +7,8 @@ import MakeAppointmentView from '@/views/MakeAppointmentView.vue'
 import MyAppointmentsView from '@/views/MyAppointmentsView.vue'
 import PatientDossierView from '@/views/PatientDossierView.vue'
 import PlanningView from '@/views/PlanningView.vue'
+import AgendasView from '@/views/AgendasView.vue'
+import EmployeeRescheduleView from '@/views/EmployeeRescheduleView.vue'
 import { useAuthStore } from '@/stores/auth.js'
 import { startPageFor, hasAccess } from '@/utils/startPage.js'
 
@@ -69,6 +71,18 @@ const router = createRouter({
       name: 'employee-start',
       component: StartView,
       meta: { title: 'medewerker', roles: ['Medewerker'] },
+    },
+    {
+      path: '/medewerker/afspraken',
+      name: 'employee-agendas',
+      component: AgendasView,
+      meta: { roles: ['Medewerker'] },
+    },
+    {
+      path: '/medewerker/afspraken/:appointmentId/verzetten',
+      name: 'employee-reschedule',
+      component: EmployeeRescheduleView,
+      meta: { roles: ['Medewerker'] },
     },
     {
       path: '/beheerder',
