@@ -79,6 +79,26 @@ public class EmployeeRescheduleIntegrationTest
     }
 
     [TestMethod]
+    [TestProperty("AFS-05", "AC2")]
+    public async Task AFS05_AvailableMoments_ShowColleagueButNotTakenTime()
+    {
+        // Arrange: an appointment at 10:00, and a colleague who already has a patient at 14:00
+        var date = AppointmentTestHelpers.MondayInFourWeeks();
+        var (appointmentId, specialistId) = await BookedAppointmentAsync(date, "10:00");
+        var (_, colleagueId) = await BookedAppointmentAsync(date, "14:00");
+        using var employee = await AppointmentTestHelpers.LoggedInClientAsync("Medewerker");
+
+        // Act
+        var slots = await GetAvailableAsync(employee, appointmentId, date);
+
+        // Assert: the colleague is free at 9:00 but not at 14:00, and the appointment that moves does not block its own time
+        Assert.IsTrue(slots.Any(s => s.SpecialistId == colleagueId && s.StartTime == "09:00"), "The colleague should be free at 09:00.");
+        Assert.IsFalse(slots.Any(s => s.SpecialistId == colleagueId && s.StartTime == "14:00"), "14:00 is taken at the colleague.");
+        var ownTime = slots.Single(s => s.SpecialistId == specialistId && s.StartTime == "10:00");
+        Assert.IsFalse(ownTime.OverlapsOwnAppointment, "The appointment that is moved should not block its own time.");
+    }
+
+    [TestMethod]
     [TestProperty("AFS-05", "DoD")]
     [DataRow("Patient")]
     [DataRow("Specialist")]
@@ -119,6 +139,17 @@ public class EmployeeRescheduleIntegrationTest
         Assert.IsNotNull(agendas);
 
         return agendas;
+    }
+
+    private static async Task<List<SlotItem>> GetAvailableAsync(HttpClient employee, int appointmentId, DateOnly date)
+    {
+        var response = await employee.GetAsync($"{AppointmentsUrl}/{appointmentId}/available?from={date:yyyy-MM-dd}&to={date:yyyy-MM-dd}");
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode, "Getting the free moments should succeed.");
+
+        var slots = await response.Content.ReadFromJsonAsync<List<SlotItem>>();
+        Assert.IsNotNull(slots);
+
+        return slots;
     }
 
     private static Task<HttpResponseMessage> RescheduleAsync(HttpClient employee, int appointmentId, int specialistId, DateOnly date, string startTime) =>
