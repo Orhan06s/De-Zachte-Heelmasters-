@@ -38,6 +38,22 @@ describe('navigationLinksFor', () => {
     expect(navigationLinksFor(userRoles)).toEqual([])
   })
 
+  // LOG-05 AC3: with more roles he sees nothing of a role until he has chosen one
+  it('user with more roles sees no links until he chooses a role', () => {
+    expect(navigationLinksFor(['Specialist', 'Patient'])).toEqual([])
+  })
+
+  // LOG-05 AC3: after choosing, a user with more roles can switch to his other role
+  it('user with more roles sees a link to switch his role', () => {
+    const links = navigationLinksFor(['Specialist'], ['Specialist', 'Patient'])
+    expect(links.map((link) => link.label)).toEqual(['Home', 'Planning', 'Rol wisselen'])
+    expect(links.at(-1).name).toBe('choose-role')
+  })
+
+  it('user with one role sees no link to switch his role', () => {
+    expect(navigationLinksFor(['Patient'], ['Patient']).map((link) => link.label)).not.toContain('Rol wisselen')
+  })
+
   it.each(roles)('%s has access to every page in his navigation', (role) => {
     for (const link of navigationLinksFor([role])) {
       const route = router.getRoutes().find((page) => page.name === link.name)
