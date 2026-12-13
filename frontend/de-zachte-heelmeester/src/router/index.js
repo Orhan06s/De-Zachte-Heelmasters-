@@ -25,7 +25,7 @@ const router = createRouter({
     { path: '/specialist/planning', name: 'specialist-planning', component: PlanningView, meta: { roles: ['Specialist'] } },
     { path: '/medewerker', name: 'employee-start', component: StartView, meta: { title: 'medewerker', roles: ['Medewerker'] } },
     { path: '/beheerder', name: 'admin-start', component: StartView, meta: { title: 'beheerder', roles: ['Beheerder'] } },
-    { path: '/beheerder/gebruikers', name: 'admin-users', component: AccountsView, meta: { title: 'gebruikers', roles: ['Beheerder']  } },
+    { path: '/beheerder/gebruikers', name: 'admin-users', component: AccountsView, meta: { roles: ['Beheerder']  } },
   ],
 })
 
