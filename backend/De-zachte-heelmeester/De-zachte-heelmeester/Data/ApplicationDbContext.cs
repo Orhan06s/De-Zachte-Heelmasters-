@@ -23,6 +23,7 @@ namespace De_zachte_heelmeester.Data
         public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
         public DbSet<Referral> Referrals => Set<Referral>();
         public DbSet<CareTreatment> CareTreatments => Set<CareTreatment>();
+        public DbSet<EmployeeSpecialization> EmployeeSpecializations => Set<EmployeeSpecialization>();
         public DbSet<ReferralAttachment> ReferralAttachments => Set<ReferralAttachment>();
         public DbSet<MedicalRecordEntry> MedicalRecordEntries => Set<MedicalRecordEntry>();
         public DbSet<MedicalRecordComment> MedicalRecordComments => Set<MedicalRecordComment>();
@@ -69,6 +70,16 @@ namespace De_zachte_heelmeester.Data
                 .WithMany(e => e.TimeSlots)
                 .HasForeignKey(t => t.EmployeeId)
                 .OnDelete(DeleteBehavior.Restrict);
+            
+            // Employee - EmployeeSpecialization (1 to many). A specialism can be added only once per specialist.
+            builder.Entity<EmployeeSpecialization>()
+                .HasKey(s => new { s.EmployeeId, s.Specialization });
+
+            builder.Entity<EmployeeSpecialization>()
+                .HasOne(s => s.Employee)
+                .WithMany(e => e.Specializations)
+                .HasForeignKey(s => s.EmployeeId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // Patient - Appointment (1 to many)
             builder.Entity<Appointment>()

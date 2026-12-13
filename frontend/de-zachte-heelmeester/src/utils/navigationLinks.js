@@ -9,9 +9,11 @@ const pages = {
     { label: 'Medisch dossier', name: 'medical-record', activeOn: ['medical-record'] },
   ],
   Huisarts: [],
-  Specialist: [{ label: 'Planning', name: 'specialist-planning', activeOn: ['specialist-planning'] }],
+  Specialist: [
+    { label: 'Planning', name: 'specialist-planning', activeOn: ['specialist-planning'] },
+  ],
   Medewerker: [],
-  Beheerder: [],
+  Beheerder: [{ label: 'Gebruikers', name: 'admin-users', activeOn: ['admin-users'] }],
 }
 
 // roles: the role the user is logged in with now. availableRoles: all roles of his account (LOG-05).

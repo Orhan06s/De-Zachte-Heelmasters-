@@ -26,4 +26,35 @@ public class EmployeeRepository : IEmployeeRepository
         return await _context.Employees
             .FirstOrDefaultAsync(e => e.UserId == userId);
     }
+    
+    public async Task AddAsync(Employee employee)
+    {
+        _context.Employees.Add(employee);
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task UpdateAsync(Employee employee)
+    {
+        _context.Employees.Update(employee);
+        await _context.SaveChangesAsync();
+    }
+    
+    public async Task SetSpecializationsAsync(int employeeId, IEnumerable<string> specializations)
+    {
+        var oldRows = await _context.EmployeeSpecializations
+            .Where(s => s.EmployeeId == employeeId)
+            .ToListAsync();
+        _context.EmployeeSpecializations.RemoveRange(oldRows);
+
+        foreach (var specialization in specializations.Distinct())
+        {
+            _context.EmployeeSpecializations.Add(new EmployeeSpecialization
+            {
+                EmployeeId = employeeId,
+                Specialization = specialization
+            });
+        }
+
+        await _context.SaveChangesAsync();
+    }
 }

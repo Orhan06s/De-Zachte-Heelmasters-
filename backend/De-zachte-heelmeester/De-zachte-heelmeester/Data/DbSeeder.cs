@@ -88,7 +88,12 @@ namespace De_zachte_heelmeester.Data
 
             // Medewerker and beheerder, so every role can be shown in the demo
             await GetOrCreateUserAsync(userManager, TestEmail(emailBase, "medewerker", TestEmployeeEmail), "Medewerker", password);
-            await GetOrCreateUserAsync(userManager, TestEmail(emailBase, "beheerder", TestAdminEmail), "Beheerder", password);
+            var admin = await GetOrCreateUserAsync(userManager, TestEmail(emailBase, "beheerder", TestAdminEmail), "Beheerder", password);
+            if (string.IsNullOrEmpty(admin.Name))
+            {
+                admin.Name = "Test Beheerder";
+                await userManager.UpdateAsync(admin);
+            }
 
             // LOG-05 AC3: a lung specialist who is also a patient, so he chooses as who he continues.
             // Another specialism than the cardiologists, so patients do not see him as a choice for a heart consult.
@@ -251,6 +256,7 @@ namespace De_zachte_heelmeester.Data
                     UserId = user.Id,
                     Name = name,
                     Specialization = specialization,
+                    Specializations = { new EmployeeSpecialization { Specialization = specialization } },
                     WorkDays = workDays
                 });
                 await context.SaveChangesAsync();
