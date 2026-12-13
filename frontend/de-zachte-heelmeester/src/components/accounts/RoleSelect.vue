@@ -12,9 +12,17 @@ defineProps({
 <template>
   <div class="app-field">
     <label :for="id">Rol</label>
-    <select :id="id" v-model="role" :aria-describedby="`${id}-error`" :aria-invalid="!!error" required>
+    <select
+      :id="id"
+      v-model="role"
+      :aria-describedby="`${id}-error`"
+      :aria-invalid="!!error"
+      required
+    >
       <option value="" disabled>Kies een rol</option>
-      <option v-for="value in assignableRoles" :key="value" :value="value">{{ roleLabels[value] }}</option>
+      <option v-for="value in assignableRoles" :key="value" :value="value">
+        {{ roleLabels[value] }}
+      </option>
     </select>
     <span v-if="error" :id="`${id}-error`" class="app-field-error" role="alert">{{ error }}</span>
   </div>

@@ -44,7 +44,13 @@ describe('createAccount', () => {
     api.post.mockResolvedValue({ status: 201 })
     const store = useAccountStore()
 
-    const result = await store.createAccount('Jan Jansen', 'jan@test.nl', 'Wachtwoord1!', 'Specialist', ['Cardiologie', 'Longgeneeskunde'])
+    const result = await store.createAccount(
+      'Jan Jansen',
+      'jan@test.nl',
+      'Wachtwoord1!',
+      'Specialist',
+      ['Cardiologie', 'Longgeneeskunde'],
+    )
 
     expect(result).toBe(true)
     expect(api.post).toHaveBeenCalledWith('/api/admin/accounts', {
@@ -66,7 +72,13 @@ describe('createAccount', () => {
     )
     const store = useAccountStore()
 
-    const result = await store.createAccount('Jan Jansen', 'jan@test.nl', 'Wachtwoord1!', 'Huisarts', [])
+    const result = await store.createAccount(
+      'Jan Jansen',
+      'jan@test.nl',
+      'Wachtwoord1!',
+      'Huisarts',
+      [],
+    )
 
     expect(result).toBe(false)
     expect(store.errors).toEqual(backendErrors)

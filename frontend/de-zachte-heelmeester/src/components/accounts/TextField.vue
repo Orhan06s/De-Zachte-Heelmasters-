@@ -29,7 +29,11 @@ const showPassword = ref(false)
         :aria-invalid="!!error"
         required
       />
-      <PasswordToggle v-if="props.type === 'password'" v-model="showPassword" class="app-input-button" />
+      <PasswordToggle
+        v-if="props.type === 'password'"
+        v-model="showPassword"
+        class="app-input-button"
+      />
     </div>
     <span v-if="error" :id="`${id}-error`" class="app-field-error" role="alert">{{ error }}</span>
   </div>

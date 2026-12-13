@@ -33,7 +33,7 @@ function fieldError(field) {
 }
 
 // A message without its own field, like "server not reachable"
-const summaryMessage = computed(() => (accounts.errors.length > 0 ? '' : accounts.error ?? ''))
+const summaryMessage = computed(() => (accounts.errors.length > 0 ? '' : (accounts.error ?? '')))
 
 // The button is only on when everything is filled in, so no needless request
 const isComplete = computed(
@@ -69,13 +69,38 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <dialog ref="dialog" class="account-dialog" aria-labelledby="add-user-title" @close="emit('close')">
+  <dialog
+    ref="dialog"
+    class="account-dialog"
+    aria-labelledby="add-user-title"
+    @close="emit('close')"
+  >
     <h2 id="add-user-title">Gebruiker toevoegen</h2>
 
     <form class="app-form" novalidate @submit.prevent="handleSubmit">
-      <TextField id="name" v-model="name" label="Naam" autocomplete="name" :error="fieldError('name')" />
-      <TextField id="email" v-model="email" label="E-mailadres" type="email" autocomplete="email" :error="fieldError('email')" />
-      <TextField id="password" v-model="password" label="Tijdelijk wachtwoord" type="password" autocomplete="new-password" :error="fieldError('password')" />
+      <TextField
+        id="name"
+        v-model="name"
+        label="Naam"
+        autocomplete="name"
+        :error="fieldError('name')"
+      />
+      <TextField
+        id="email"
+        v-model="email"
+        label="E-mailadres"
+        type="email"
+        autocomplete="email"
+        :error="fieldError('email')"
+      />
+      <TextField
+        id="password"
+        v-model="password"
+        label="Tijdelijk wachtwoord"
+        type="password"
+        autocomplete="new-password"
+        :error="fieldError('password')"
+      />
       <RoleSelect v-model="role" :error="fieldError('role')" />
       <SpecializationPicker
         v-if="role === 'Specialist'"
@@ -88,7 +113,12 @@ async function handleSubmit() {
 
       <div class="buttons">
         <button type="button" class="secondary-button" @click="dialog.close()">Annuleren</button>
-        <button type="submit" class="app-button" :disabled="accounts.loading || !isComplete" aria-describedby="add-user-hint">
+        <button
+          type="submit"
+          class="app-button"
+          :disabled="accounts.loading || !isComplete"
+          aria-describedby="add-user-hint"
+        >
           {{ accounts.loading ? 'Bezig met opslaan...' : 'Opslaan' }}
         </button>
       </div>

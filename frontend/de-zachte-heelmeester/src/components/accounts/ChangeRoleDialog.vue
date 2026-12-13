@@ -63,7 +63,12 @@ async function handleSubmit() {
 </script>
 
 <template>
-  <dialog ref="dialog" class="account-dialog" aria-labelledby="change-role-title" @close="emit('close')">
+  <dialog
+    ref="dialog"
+    class="account-dialog"
+    aria-labelledby="change-role-title"
+    @close="emit('close')"
+  >
     <h2 id="change-role-title">Rol wijzigen – {{ user.name }}</h2>
 
     <p class="current">
@@ -86,7 +91,12 @@ async function handleSubmit() {
 
       <div class="buttons">
         <button type="button" class="secondary-button" @click="dialog.close()">Annuleren</button>
-        <button type="submit" class="app-button" :disabled="accounts.loading || !isComplete" aria-describedby="change-role-hint">
+        <button
+          type="submit"
+          class="app-button"
+          :disabled="accounts.loading || !isComplete"
+          aria-describedby="change-role-hint"
+        >
           {{ accounts.loading ? 'Bezig met opslaan...' : 'Opslaan' }}
         </button>
       </div>

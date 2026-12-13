@@ -83,11 +83,20 @@ function handleChanged() {
 
     <ErrorSummary v-if="!addDialogOpen && !userToChange" :message="accounts.error ?? ''" />
 
-    <p v-if="accounts.loading && !addDialogOpen && !userToChange" class="app-hint">Gebruikers worden geladen...</p>
-    <p v-else-if="sortedUsers.length === 0" class="app-hint">Er zijn geen gebruikers die bij dit filter passen.</p>
+    <p v-if="accounts.loading && !addDialogOpen && !userToChange" class="app-hint">
+      Gebruikers worden geladen...
+    </p>
+    <p v-else-if="sortedUsers.length === 0" class="app-hint">
+      Er zijn geen gebruikers die bij dit filter passen.
+    </p>
 
     <ul v-else class="user-list" aria-label="Gebruikers">
-      <UserListItem v-for="user in sortedUsers" :key="user.id" :user="user" @change-role="openChangeRoleDialog" />
+      <UserListItem
+        v-for="user in sortedUsers"
+        :key="user.id"
+        :user="user"
+        @change-role="openChangeRoleDialog"
+      />
     </ul>
 
     <AddUserDialog v-if="addDialogOpen" @created="handleCreated" @close="addDialogOpen = false" />

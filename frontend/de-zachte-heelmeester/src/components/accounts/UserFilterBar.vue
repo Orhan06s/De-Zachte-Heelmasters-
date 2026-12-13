@@ -16,7 +16,9 @@ defineProps({
       <label for="filter-role">Rol</label>
       <select id="filter-role" v-model="role">
         <option value="">Alle rollen</option>
-        <option v-for="(label, value) in roleLabels" :key="value" :value="value">{{ label }}</option>
+        <option v-for="(label, value) in roleLabels" :key="value" :value="value">
+          {{ label }}
+        </option>
       </select>
     </div>
 

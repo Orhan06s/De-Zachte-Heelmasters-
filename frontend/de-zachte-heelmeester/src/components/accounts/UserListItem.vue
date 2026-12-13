@@ -18,7 +18,9 @@ const canChangeRole = computed(() => !props.user.roles.includes('Beheerder'))
       <p class="email">{{ user.email }}</p>
 
       <ul class="chips" aria-label="Rollen">
-        <li v-for="role in user.roles" :key="role" class="app-chip">{{ roleLabels[role] ?? role }}</li>
+        <li v-for="role in user.roles" :key="role" class="app-chip">
+          {{ roleLabels[role] ?? role }}
+        </li>
       </ul>
 
       <p v-if="user.specializations.length > 0" class="specializations">
