@@ -24,6 +24,7 @@ public class AuthController : ControllerBase
     private readonly SignInManager<User> _signInManager;
     private readonly ILoginCodeService _loginCodes;
     private readonly IRoleSignInService _roleSignIn;
+    private readonly ITestReferralService _testReferrals;
     private readonly LoginOptions _loginOptions;
 
     public AuthController(
@@ -31,12 +32,14 @@ public class AuthController : ControllerBase
         SignInManager<User> signInManager,
         ILoginCodeService loginCodes,
         IRoleSignInService roleSignIn,
+        ITestReferralService testReferrals,
         IOptions<LoginOptions> loginOptions)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _loginCodes = loginCodes;
         _roleSignIn = roleSignIn;
+        _testReferrals = testReferrals;
         _loginOptions = loginOptions.Value;
     }
 
@@ -81,6 +84,8 @@ public class AuthController : ControllerBase
         }
 
         await _roleSignIn.SignInAsync(user);
+        // Test data on test and acceptatie: a patient always has a referral to make an appointment with
+        await _testReferrals.AddReferralsIfNeededAsync(user.Id);
         return Ok(new { roles });
     }
 
@@ -128,6 +133,8 @@ public class AuthController : ControllerBase
         }
 
         await _roleSignIn.SignInAsync(user);
+        // Test data on test and acceptatie: a patient always has a referral to make an appointment with
+        await _testReferrals.AddReferralsIfNeededAsync(user.Id);
         return Ok(new { roles });
     }
 
