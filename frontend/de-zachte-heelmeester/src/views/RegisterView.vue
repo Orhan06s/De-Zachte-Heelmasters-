@@ -44,7 +44,10 @@ async function handleRegister() {
     <h1>Registreren</h1>
 
     <section class="app-card">
-      <p v-if="success" class="app-message success" role="status">Je account is aangemaakt.</p>
+      <div v-if="success" class="register-done">
+        <p class="app-message success" role="status">Je account is aangemaakt.</p>
+        <RouterLink to="/inloggen" class="app-button">Inloggen</RouterLink>
+      </div>
 
       <form v-else class="app-form" @submit.prevent="handleRegister">
         <div class="app-field">
@@ -102,6 +105,12 @@ async function handleRegister() {
 </template>
 
 <style scoped>
+.register-done {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 .password-rules {
   margin: 0;
   padding: 0;
