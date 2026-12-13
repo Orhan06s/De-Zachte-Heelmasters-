@@ -50,7 +50,7 @@ public class LoginCodeService : ILoginCodeService
 
     /// <summary>
     /// Creates a code and emails it to the user.
-    /// For a test account the code also goes to TestData:CodeCopyTo (the teacher), when that is set.
+    /// For a test account the code also goes to every address in TestData:CodeCopyTo (like the teacher and the team), when that is set.
     /// </summary>
     public async Task SendCodeAsync(string userId, string email)
     {
@@ -63,10 +63,21 @@ public class LoginCodeService : ILoginCodeService
 
         await _mail.SendAsync(email, "Je inlogcode voor De zachte heelmeesters", body);
 
-        if (!string.IsNullOrEmpty(_testData.CodeCopyTo) && DbSeeder.IsTestEmail(email, _testData.Email))
+        foreach (var copyTo in CopyAddressesFor(email))
         {
-            await _mail.SendAsync(_testData.CodeCopyTo, $"Inlogcode voor testaccount {email}", body);
+            await _mail.SendAsync(copyTo, $"Inlogcode voor testaccount {email}", body);
         }
+    }
+
+    // The addresses in TestData:CodeCopyTo, separated by ; but only for a test account
+    private string[] CopyAddressesFor(string email)
+    {
+        if (string.IsNullOrEmpty(_testData.CodeCopyTo) || !DbSeeder.IsTestEmail(email, _testData.Email))
+        {
+            return [];
+        }
+
+        return _testData.CodeCopyTo.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
     /// <summary>
