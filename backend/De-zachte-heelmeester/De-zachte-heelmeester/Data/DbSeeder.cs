@@ -81,6 +81,11 @@ namespace De_zachte_heelmeester.Data
             await AddSpecialistAsync(context, userManager, TestEmail(emailBase, "cardioloog2", TestSecondSpecialistEmail),
                 "Test Cardioloog 2", WorkDays.Monday | WorkDays.Tuesday | WorkDays.Wednesday | WorkDays.Thursday, password);
 
+            // DOS-01: medical records of patient 1 and 2. Patient 3 has none, to show the empty record.
+            await AddMedicalRecordsAsync(context,
+                TestEmail(emailBase, "cardioloog", TestSpecialistEmail),
+                TestEmail(emailBase, "cardioloog2", TestSecondSpecialistEmail));
+
             // Medewerker and beheerder, so every role can be shown in the demo
             await GetOrCreateUserAsync(userManager, TestEmail(emailBase, "medewerker", TestEmployeeEmail), "Medewerker", password);
             await GetOrCreateUserAsync(userManager, TestEmail(emailBase, "beheerder", TestAdminEmail), "Beheerder", password);
@@ -138,6 +143,88 @@ namespace De_zachte_heelmeester.Data
                     await context.SaveChangesAsync();
                 }
             }
+        }
+
+        // DOS-01: events with reactions and attachments, only added if the patient has no events yet
+        private static async Task AddMedicalRecordsAsync(
+            ApplicationDbContext context,
+            string cardiologistEmail,
+            string secondCardiologistEmail)
+        {
+            var cardiologist = await context.Employees.FirstAsync(e => e.User.Email == cardiologistEmail);
+            var secondCardiologist = await context.Employees.FirstAsync(e => e.User.Email == secondCardiologistEmail);
+            var now = DateTime.UtcNow;
+
+            if (!await context.MedicalRecordEntries.AnyAsync(e => e.PatientBSN == TestPatientBsn))
+            {
+                // AC1: three events on different days
+                context.MedicalRecordEntries.Add(NewEntry(TestPatientBsn, cardiologist, now.AddDays(-20),
+                    "Verwijzing ontvangen voor een consult hart."));
+
+                // AC1 and AC2: an event with a pdf and two reactions, the first reaction has a photo
+                var bloodTest = NewEntry(TestPatientBsn, cardiologist, now.AddDays(-3),
+                    "De uitslag van het bloedonderzoek staat in de bijlage.");
+                bloodTest.Attachments.Add(NewPdf("Uitslag bloedonderzoek.pdf"));
+
+                var ecgComment = NewComment(secondCardiologist, now.AddDays(-2), "Ik heb de uitslag bekeken. Het ECG staat erbij.");
+                ecgComment.Attachments.Add(new MedicalRecordAttachment
+                {
+                    FileName = "ECG.png",
+                    ContentType = "image/png",
+                    Data = MedicalRecordTestFiles.Png
+                });
+                bloodTest.Comments.Add(ecgComment);
+                bloodTest.Comments.Add(NewComment(cardiologist, now.AddDays(-1), "Wij bespreken dit bij het volgende consult."));
+                context.MedicalRecordEntries.Add(bloodTest);
+
+                context.MedicalRecordEntries.Add(NewEntry(TestPatientBsn, secondCardiologist, now.AddHours(-1),
+                    "Bloeddruk en hartslag gemeten, geen bijzonderheden."));
+            }
+
+            if (!await context.MedicalRecordEntries.AnyAsync(e => e.PatientBSN == TestPatient2Bsn))
+            {
+                // AC3: an event and an attachment that patient 1 may not see
+                var result = NewEntry(TestPatient2Bsn, cardiologist, now.AddDays(-5), "De uitslag van het onderzoek staat in de bijlage.");
+                result.Attachments.Add(NewPdf("Uitslag onderzoek.pdf"));
+                context.MedicalRecordEntries.Add(result);
+            }
+
+            await context.SaveChangesAsync();
+        }
+
+        private static MedicalRecordEntry NewEntry(string bsn, Employee author, DateTime createdAt, string text)
+        {
+            return new MedicalRecordEntry
+            {
+                PatientBSN = bsn,
+                AuthorUserId = author.UserId,
+                AuthorName = author.Name,
+                AuthorRole = "Specialist",
+                CreatedAt = createdAt,
+                Text = text
+            };
+        }
+
+        private static MedicalRecordComment NewComment(Employee author, DateTime createdAt, string text)
+        {
+            return new MedicalRecordComment
+            {
+                AuthorUserId = author.UserId,
+                AuthorName = author.Name,
+                AuthorRole = "Specialist",
+                CreatedAt = createdAt,
+                Text = text
+            };
+        }
+
+        private static MedicalRecordAttachment NewPdf(string fileName)
+        {
+            return new MedicalRecordAttachment
+            {
+                FileName = fileName,
+                ContentType = "application/pdf",
+                Data = MedicalRecordTestFiles.Pdf
+            };
         }
 
         // A specialist with an account, only added if he does not exist yet. Without a specialism he is a cardiologist.
