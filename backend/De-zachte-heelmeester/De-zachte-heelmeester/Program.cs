@@ -1,4 +1,3 @@
-
 using De_zachte_heelmeester.Data;
 using De_zachte_heelmeester.Models;
 using De_zachte_heelmeester.Repositories;
@@ -64,11 +63,28 @@ namespace De_zachte_heelmeester
 
             builder.Services.AddDataProtection();
 
-            // LOG-04: login links
+            // LOG-04: login codes
             builder.Services.AddSingleton(TimeProvider.System);
-            builder.Services.AddScoped<ILoginLinkRepository, LoginLinkRepository>();
-            builder.Services.AddScoped<ILoginLinkService, LoginLinkService>();
-                      // Real email when a mail server is set, otherwise the email goes into the database
+            builder.Services.AddScoped<ILoginCodeRepository, LoginCodeRepository>();
+            builder.Services.AddScoped<ILoginCodeService, LoginCodeService>();
+            builder.Services.Configure<TestDataOptions>(builder.Configuration.GetSection("TestData"));
+            builder.Services.AddScoped<ITestReferralService, TestReferralService>();
+
+            // LOG-05: log in with the roles of the user, or with only the role he chose
+            builder.Services.AddScoped<IRoleSignInService, RoleSignInService>();
+            // Identity renews the login cookie now and then. The chosen role has to stay, otherwise he gets all his roles back.
+            builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+                options.OnRefreshingPrincipal = context =>
+                {
+                    var activeRole = context.CurrentPrincipal?.FindFirst(ActiveRole.ClaimType)?.Value;
+                    if (activeRole != null && context.NewPrincipal != null)
+                    {
+                        ActiveRole.Keep(context.NewPrincipal, activeRole);
+                    }
+                    return Task.CompletedTask;
+                });
+
+            // Real email when a mail server is set, otherwise the email goes into the database
             builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
             builder.Services.AddScoped<IMailService>(services =>
             {
@@ -77,6 +93,7 @@ namespace De_zachte_heelmeester
                     ? ActivatorUtilities.CreateInstance<DatabaseMailService>(services)
                     : ActivatorUtilities.CreateInstance<SmtpMailService>(services);
             });
+
             builder.Services.AddScoped<IPatientRepository, PatientRepository>();
             builder.Services.AddScoped<IUserRepository, UserRepository>();
             builder.Services.AddScoped<IRegistrationService, RegistrationService>();
@@ -85,9 +102,14 @@ namespace De_zachte_heelmeester
             builder.Services.AddScoped<IReferralRepository, ReferralRepository>();
             builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
             builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+            builder.Services.AddScoped<ICareTreatmentRepository, CareTreatmentRepository>();
+            builder.Services.AddScoped<IReferralService, ReferralService>();
+            builder.Services.AddScoped<IAppointmentChangeService, AppointmentChangeService>();
             builder.Services.Configure<LoginOptions>(builder.Configuration.GetSection("Login"));
             builder.Services.AddScoped<IPlanningService, PlanningService>();
             builder.Services.AddScoped<IAccountManagementService, AccountManagementService>();
+            builder.Services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();
+            builder.Services.AddScoped<IMedicalRecordService, MedicalRecordService>();
 
             builder.Services.AddCors(options =>
             {
@@ -100,7 +122,7 @@ namespace De_zachte_heelmeester
             });
             var app = builder.Build();
 
-             // Database: migrations only locally (online the pipeline does this), roles always
+            // Database: migrations only locally (online the pipeline does this), roles always
             using (var scope = app.Services.CreateScope())
             {
                 var context = scope.ServiceProvider
@@ -115,7 +137,7 @@ namespace De_zachte_heelmeester
 
                 await DbSeeder.SeedAsync(context, roleManager);
 
-                                // Test data: locally, and on acceptatie when TestData:Password is set there.
+                // Test data: locally, and on acceptatie when TestData:Password is set there.
                 // Never set TestData:Password on production. The password is not in the code.
                 var testPassword = app.Configuration[DbSeeder.TestPasswordSetting];
 

@@ -41,23 +41,43 @@ public class AppointmentService : IAppointmentService
         }
 
         var referrals = await _referralRepository.GetByPatientBsnAsync(patient.BSN);
+        var appointments = await _referralRepository.GetActiveAppointmentsAsync(patient.BSN);
         return referrals
-            .Select(r => new ReferralResponse(
-                r.ReferralId,
-                r.CareCode,
-                r.CareTreatment.Description,
-                r.CareTreatment.Specialization,
-                r.CareTreatment.DurationQuarters * 15))
+            .Select(r =>
+            {
+                var appointment = appointments.FirstOrDefault(a => a.ReferralId == r.ReferralId);
+                return new ReferralResponse(
+                    r.ReferralId,
+                    r.CareCode,
+                    r.CareTreatment.Description,
+                    r.CareTreatment.Specialization,
+                    r.CareTreatment.DurationQuarters * 15,
+                    appointment != null,
+                    appointment == null ? null : ToPlannedAppointment(appointment),
+                    r.Explanation,
+                    r.Attachments
+                        .Select(a => new ReferralAttachmentResponse(a.ReferralAttachmentId, a.FileName, a.ContentType, a.Size))
+                        .ToList());
+            })
             .ToList();
     }
+
+    // AFS-01 AC5: when and where the appointment of a referral is, so the patient sees it in the list.
+    private static PlannedAppointmentResponse ToPlannedAppointment(Appointment appointment) =>
+        new(DateOnly.FromDateTime(appointment.TimeSlot.Date),
+            Format(appointment.TimeSlot.StartTime),
+            Format(appointment.TimeSlot.EndTime),
+            appointment.TimeSlot.Employee.Name);
 
     /// <summary>
     /// Returns the free moments for the referral of the logged-in patient, from the given date (today when empty)
     /// up to and including the end date. Without an end date seven days, at most six weeks.
     /// Only specialists with the specialism of the care code, only on the days they work,
     /// with the duration from the list of care treatments.
+    /// AFS-04: with reschedule the current appointment of the referral does not block a moment and does not count as own appointment,
+    /// so the patient can move it, also a little later.
     /// </summary>
-    public async Task<ReferralSlotsResult> GetAvailableSlotsForReferralAsync(string userId, int referralId, DateOnly? from, DateOnly? to = null)
+    public async Task<ReferralSlotsResult> GetAvailableSlotsForReferralAsync(string userId, int referralId, DateOnly? from, DateOnly? to = null, bool reschedule = false)
     {
         var referral = await GetReferralOfPatientAsync(userId, referralId);
         if (referral == null)
@@ -70,15 +90,20 @@ public class AppointmentService : IAppointmentService
         var slots = new List<ReferralSlotResponse>();
         var firstDay = from ?? DateOnly.FromDateTime(DutchNow());
         var lastDay = GetLastDay(firstDay, to);
+        var movingTimeSlotId = reschedule ? await GetTimeSlotIdOfReferralAsync(referral) : null;
+        var ownAppointments = (await _timeSlotRepository.GetBookedByPatientAsync(referral.PatientBSN, firstDay, lastDay))
+            .Where(t => t.TimeSlotId != movingTimeSlotId)
+            .ToList();
 
         for (var date = firstDay; date <= lastDay; date = date.AddDays(1))
         {
             foreach (var specialist in specialists.Where(s => WorkingHours.IsWorkingDay(s.WorkDays, date)))
             {
-                var freeTimes = await GetFreeTimesAsync(specialist.EmployeeId, date, treatment.DurationQuarters);
+                var freeTimes = await GetFreeTimesAsync(specialist.EmployeeId, date, treatment.DurationQuarters, movingTimeSlotId);
                 slots.AddRange(freeTimes
                     .Where(t => !HasPassed(date, t.Start))
-                    .Select(t => new ReferralSlotResponse(specialist.EmployeeId, specialist.Name, date, Format(t.Start), Format(t.End))));
+                    .Select(t => new ReferralSlotResponse(specialist.EmployeeId, specialist.Name, date, Format(t.Start), Format(t.End),
+                        OverlapsOwnAppointment(ownAppointments, date, t.Start, t.End))));
             }
         }
 
@@ -105,7 +130,9 @@ public class AppointmentService : IAppointmentService
     /// <summary>
     /// Books an appointment for the referral of the logged-in patient. The duration comes from the care code of the referral.
     /// Returns ReferralNotFound when the patient has no referral with this id,
-    /// and SlotNotAvailable when the moment overlaps an appointment that is already booked.
+    /// ReferralAlreadyUsed when the referral already has an appointment that is not cancelled,
+    /// SlotNotAvailable when the moment overlaps an appointment that is already booked,
+    /// and PatientAlreadyBooked when the patient already has an appointment at that moment.
     /// </summary>
     public async Task<BookingResult> BookAsync(string userId, BookAppointmentRequest request)
     {
@@ -113,6 +140,12 @@ public class AppointmentService : IAppointmentService
         if (referral == null)
         {
             return BookingResult.ReferralNotFound;
+        }
+
+        // AFS-01 AC5: one appointment per referral. A follow-up appointment is planned by the specialist.
+        if (await _referralRepository.HasActiveAppointmentAsync(referral.ReferralId))
+        {
+            return BookingResult.ReferralAlreadyUsed;
         }
 
         var treatment = referral.CareTreatment;
@@ -138,6 +171,12 @@ public class AppointmentService : IAppointmentService
                 return BookingResult.SlotNotAvailable;
             }
 
+            // AFS-01 AC6: the patient cannot be at two places at the same time, also not with another referral.
+            if (await _timeSlotRepository.PatientHasOverlapAsync(referral.PatientBSN, request.Date, start, end))
+            {
+                return BookingResult.PatientAlreadyBooked;
+            }
+
             var timeSlot = new TimeSlot
             {
                 EmployeeId = request.SpecialistId,
@@ -152,15 +191,25 @@ public class AppointmentService : IAppointmentService
         });
     }
 
+    // AFS-04: the time slot of the appointment of this referral that is not cancelled, or null without an appointment.
+    private async Task<int?> GetTimeSlotIdOfReferralAsync(Referral referral)
+    {
+        var appointments = await _referralRepository.GetActiveAppointmentsAsync(referral.PatientBSN);
+        return appointments.FirstOrDefault(a => a.ReferralId == referral.ReferralId)?.TimeSlotId;
+    }
+
     /// <summary>
     /// Returns every start time on the day where an appointment of the given length fits
     /// within the working hours without overlapping an appointment that is already booked.
+    /// The time slot exceptTimeSlotId does not count, for the appointment that is being rescheduled (AFS-04).
     /// </summary>
-    private async Task<List<(TimeSpan Start, TimeSpan End)>> GetFreeTimesAsync(int specialistId, DateOnly date, int durationQuarters)
+    private async Task<List<(TimeSpan Start, TimeSpan End)>> GetFreeTimesAsync(int specialistId, DateOnly date, int durationQuarters, int? exceptTimeSlotId = null)
     {
         var freeTimes = new List<(TimeSpan Start, TimeSpan End)>();
         var duration = WorkingHours.Quarter * durationQuarters;
-        var booked = await _timeSlotRepository.GetBookedAsync(specialistId, date);
+        var booked = (await _timeSlotRepository.GetBookedAsync(specialistId, date))
+            .Where(b => b.TimeSlotId != exceptTimeSlotId)
+            .ToList();
 
         for (var start = WorkingHours.Start; start + duration <= WorkingHours.End; start += WorkingHours.Quarter)
         {
@@ -190,6 +239,10 @@ public class AppointmentService : IAppointmentService
     // Same overlap rule as TimeSlotRepository.IsTakenAsync(). Touching is not overlapping: 9:15-10:00 and 10:00-10:45 are both allowed.
     private static bool Overlaps(TimeSpan startA, TimeSpan endA, TimeSpan startB, TimeSpan endB) =>
         startA < endB && startB < endA;
+
+    // AFS-01 AC6: true when the patient already has an appointment on this day that overlaps this moment.
+    private static bool OverlapsOwnAppointment(List<TimeSlot> ownAppointments, DateOnly date, TimeSpan start, TimeSpan end) =>
+        ownAppointments.Any(o => DateOnly.FromDateTime(o.Date) == date && Overlaps(start, end, o.StartTime, o.EndTime));
 
     private static bool TryGetTimes(string startTime, int durationQuarters, out TimeSpan start, out TimeSpan end)
     {

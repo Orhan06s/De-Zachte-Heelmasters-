@@ -20,7 +20,7 @@ public class LoginVerificationIntegrationTest
 {
     private const string Password = "Test123!wachtwoord";
     private const string LoginUrl = "/api/auth/login";
-    private const string VerifyUrl = "/api/auth/verify-link";
+    private const string VerifyUrl = "/api/auth/verify-code";
     private const string CurrentUserUrl = "/api/auth/me";
 
     private static WebApplicationFactory<Program> _api = null!;
@@ -41,40 +41,59 @@ public class LoginVerificationIntegrationTest
     [ClassCleanup]
     public static void Stop() => _api.Dispose();
 
-    // AC1: correct password, the user clicks the link within 5 minutes and is logged in
+    // AC1: correct password, the user types the code within 5 minutes and is logged in
     [TestMethod]
     [TestProperty("LOG-04", "AC1")]
-    public async Task TC_LOG_09_LinkWithinFiveMinutes_LogsIn()
+    public async Task TC_LOG_09_CodeWithinFiveMinutes_LogsIn()
     {
         var email = await TestEnvironment.CreateUserAsync("Patient", Password);
         using var client = CreateClient();
 
         var login = await client.PostAsJsonAsync(LoginUrl, new { email, password = Password });
-        var beforeLink = await client.GetAsync(CurrentUserUrl);
+        var beforeCode = await client.GetAsync(CurrentUserUrl);
 
         Assert.AreEqual(HttpStatusCode.OK, login.StatusCode);
-        Assert.AreEqual(HttpStatusCode.Unauthorized, beforeLink.StatusCode, "Without the link the user is not logged in yet.");
+        Assert.AreEqual(HttpStatusCode.Unauthorized, beforeCode.StatusCode, "Without the code the user is not logged in yet.");
 
-        var token = await GetTokenFromEmailAsync(email);
-        var verify = await client.PostAsJsonAsync(VerifyUrl, new { token });
-        var afterLink = await client.GetAsync(CurrentUserUrl);
+        var code = await GetCodeFromEmailAsync(email);
+        var verify = await client.PostAsJsonAsync(VerifyUrl, new { email, code });
+        var afterCode = await client.GetAsync(CurrentUserUrl);
 
         Assert.AreEqual(HttpStatusCode.OK, verify.StatusCode);
-        Assert.AreEqual(HttpStatusCode.OK, afterLink.StatusCode);
+        Assert.AreEqual(HttpStatusCode.OK, afterCode.StatusCode);
     }
 
-    // AC2: the link is older than 5 minutes, the user gets a message and is not logged in
+    // A wrong code gives a message and does not log in
     [TestMethod]
-    [TestProperty("LOG-04", "AC2")]
-    public async Task ExpiredLink_ShowsMessageAndNotLoggedIn()
+    [TestProperty("LOG-04", "AC1")]
+    public async Task WrongCode_ShowsMessageAndNotLoggedIn()
     {
         var email = await TestEnvironment.CreateUserAsync("Patient", Password);
         using var client = CreateClient();
         await client.PostAsJsonAsync(LoginUrl, new { email, password = Password });
-        var token = await GetTokenFromEmailAsync(email);
-        await MakeLinksExpiredAsync(email);
+        var code = await GetCodeFromEmailAsync(email);
+        var wrongCode = code == "000000" ? "111111" : "000000";
 
-        var verify = await client.PostAsJsonAsync(VerifyUrl, new { token });
+        var verify = await client.PostAsJsonAsync(VerifyUrl, new { email, code = wrongCode });
+        var currentUser = await client.GetAsync(CurrentUserUrl);
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, verify.StatusCode);
+        StringAssert.Contains(await verify.Content.ReadAsStringAsync(), "klopt niet");
+        Assert.AreEqual(HttpStatusCode.Unauthorized, currentUser.StatusCode);
+    }
+
+    // AC2: the code is older than 5 minutes, the user gets a message and is not logged in
+    [TestMethod]
+    [TestProperty("LOG-04", "AC2")]
+    public async Task ExpiredCode_ShowsMessageAndNotLoggedIn()
+    {
+        var email = await TestEnvironment.CreateUserAsync("Patient", Password);
+        using var client = CreateClient();
+        await client.PostAsJsonAsync(LoginUrl, new { email, password = Password });
+        var code = await GetCodeFromEmailAsync(email);
+        await MakeCodesExpiredAsync(email);
+
+        var verify = await client.PostAsJsonAsync(VerifyUrl, new { email, code });
         var currentUser = await client.GetAsync(CurrentUserUrl);
 
         Assert.AreEqual(HttpStatusCode.BadRequest, verify.StatusCode);
@@ -82,10 +101,10 @@ public class LoginVerificationIntegrationTest
         Assert.AreEqual(HttpStatusCode.Unauthorized, currentUser.StatusCode);
     }
 
-    // A link works only once, also when it is opened twice at the same time
+    // A code works only once, also when it is sent twice at the same time
     [TestMethod]
     [TestProperty("LOG-04", "AC1")]
-    public async Task SameLinkTwiceAtOnce_OnlyOneLogin()
+    public async Task SameCodeTwiceAtOnce_OnlyOneLogin()
     {
         // Try it 10 times, because two requests are not always exactly at the same time
         for (var i = 0; i < 10; i++)
@@ -93,21 +112,22 @@ public class LoginVerificationIntegrationTest
             var email = await TestEnvironment.CreateUserAsync("Patient", Password);
             using var loginClient = CreateClient();
             await loginClient.PostAsJsonAsync(LoginUrl, new { email, password = Password });
-            var token = await GetTokenFromEmailAsync(email);
+            var code = await GetCodeFromEmailAsync(email);
 
             using var clientA = CreateClient();
             using var clientB = CreateClient();
             var responses = await Task.WhenAll(
-                clientA.PostAsJsonAsync(VerifyUrl, new { token }),
-                clientB.PostAsJsonAsync(VerifyUrl, new { token }));
+                clientA.PostAsJsonAsync(VerifyUrl, new { email, code }),
+                clientB.PostAsJsonAsync(VerifyUrl, new { email, code }));
 
             Assert.AreEqual(1, responses.Count(r => r.StatusCode == HttpStatusCode.OK), "Only one of the two may log in.");
         }
     }
+
     private static HttpClient CreateClient() =>
         _api.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-    private static async Task<string> GetTokenFromEmailAsync(string email)
+    private static async Task<string> GetCodeFromEmailAsync(string email)
     {
         using var scope = _api.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -116,15 +136,15 @@ public class LoginVerificationIntegrationTest
             .OrderByDescending(m => m.EmailMessageId)
             .FirstAsync();
 
-        return Regex.Match(message.Body, "token=([0-9A-F]+)").Groups[1].Value;
+        return Regex.Match(message.Body, @"\b(\d{6})\b").Groups[1].Value;
     }
 
-    private static async Task MakeLinksExpiredAsync(string email)
+    private static async Task MakeCodesExpiredAsync(string email)
     {
         using var scope = _api.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await db.LoginLinks
-            .Where(l => l.User.Email == email)
-            .ExecuteUpdateAsync(s => s.SetProperty(l => l.ExpiresAt, DateTime.UtcNow.AddMinutes(-1)));
+        await db.LoginCodes
+            .Where(c => c.User.Email == email)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.ExpiresAt, DateTime.UtcNow.AddMinutes(-1)));
     }
 }

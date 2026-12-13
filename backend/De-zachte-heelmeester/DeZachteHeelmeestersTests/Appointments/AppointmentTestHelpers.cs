@@ -82,6 +82,22 @@ public static class AppointmentTestHelpers
 
         return (specialist.EmployeeId, email);
     }
+    
+    /// <summary>
+    /// Creates a new huisarts and returns the UserId. A huisarts has no extra table, only an account with the role Huisarts.
+    /// </summary>
+    public static async Task<string> CreateGeneralPractitionerAsync()
+    {
+        var email = await TestEnvironment.CreateUserAsync("Huisarts", Password);
+
+        using var scope = TestEnvironment.Api.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+
+        var user = await userManager.FindByEmailAsync(email);
+        Assert.IsNotNull(user);
+
+        return user.Id;
+    }
 
     /// <summary>
     /// Returns a new patient that is logged in. The client keeps the login cookie.
@@ -133,14 +149,23 @@ public static class AppointmentTestHelpers
 
     /// <summary>
     /// Creates a referral for the patient with the given care code and returns the ReferralId.
-    /// Written straight to the test database, because the screen for the general practitioner comes with VWZ-01.
+    /// A new huisarts places it, because every referral needs the huisarts who placed it.
+    /// Written straight to the test database, so the appointment tests do not depend on the referral screen.
     /// </summary>
     public static async Task<int> CreateReferralAsync(TestPatient patient, string careCode)
     {
+        var generalPractitionerUserId = await CreateGeneralPractitionerAsync();
+        
         using var scope = TestEnvironment.Api.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
-        var referral = new Referral { PatientBSN = patient.Bsn, CareCode = careCode };
+        var referral = new Referral
+        {
+            PatientBSN = patient.Bsn,
+            CareCode = careCode,
+            CreatedByUserId = generalPractitionerUserId,
+            CreatedAt = DateTime.UtcNow 
+        };
         db.Referrals.Add(referral);
         await db.SaveChangesAsync();
 

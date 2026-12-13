@@ -15,6 +15,8 @@ import {
   buildMonth,
   uniqueTimes,
   specialistsAt,
+  formatPlannedAppointment,
+  ownAppointmentsOn,
 } from '@/utils/appointmentSlots.js'
 
 const store = useAppointmentStore()
@@ -23,6 +25,8 @@ const today = toIsoDate(new Date())
 
 // The referral the patient chose on the previous screen
 const referralId = Number(route.params.referralId)
+// AFS-04: with ?verzetten=<id> the chosen moment moves this appointment instead of booking a new one
+const rescheduleId = route.query.verzetten ? Number(route.query.verzetten) : null
 const referral = computed(() => store.referrals.find((r) => r.referralId === referralId) ?? null)
 
 const month = ref(today.slice(0, 7))
@@ -33,6 +37,11 @@ const selectedSpecialistId = ref(null)
 const cells = computed(() => buildMonth(month.value, store.slots, today))
 const monthHasFreeTimes = computed(() => cells.value.some((cell) => cell.status === 'free'))
 const times = computed(() => (selectedDate.value ? uniqueTimes(store.slots, selectedDate.value) : []))
+// AFS-01 AC6: the appointments the patient already has on the chosen day.
+// AFS-04: the appointment that is being rescheduled does not count.
+const ownAppointments = computed(() =>
+  selectedDate.value ? ownAppointmentsOn(store.referrals, selectedDate.value, rescheduleId ? referralId : null) : [],
+)
 
 // The specialists who are free at the chosen time. With one specialist he is chosen straight away.
 const specialists = computed(() =>
@@ -48,14 +57,18 @@ const chosenSlot = computed(() => {
 onMounted(async () => {
   store.bookedSlot = null
   await store.fetchReferrals() // for the name of the referral, also after a page refresh
-  await loadMonth()
+  // AFS-01 AC5: a referral with an appointment gets no calendar, so the free moments are not needed.
+  // AFS-04: when rescheduling the referral has an appointment, and the calendar is needed.
+  if (!referral.value?.hasAppointment || rescheduleId) {
+    await loadMonth()
+  }
 })
 
 async function loadMonth() {
   selectedDate.value = null
   selectTime(null)
   const { from, to } = monthRange(month.value)
-  await store.fetchSlots(referralId, from, to)
+  await store.fetchSlots(referralId, from, to, rescheduleId !== null)
 }
 
 async function changeMonth(count) {
@@ -74,8 +87,11 @@ function selectTime(time) {
 }
 
 async function saveAppointment() {
-  const booked = await store.book(referralId, chosenSlot.value)
-  if (!booked) {
+  const saved = rescheduleId
+    ? await store.reschedule(rescheduleId, referralId, chosenSlot.value)
+    : await store.book(referralId, chosenSlot.value)
+
+  if (!saved) {
     // AFS-02 AC3: the store loaded the month again, the patient stays on the same day without the taken moment
     selectTime(null)
   }
@@ -85,14 +101,18 @@ async function saveAppointment() {
 <template>
   <main>
     <div class="app-page wide">
-      <h1>Afspraak inplannen</h1>
+      <h1>{{ rescheduleId ? 'Afspraak verzetten' : 'Afspraak inplannen' }}</h1>
 
       <section v-if="referral" class="app-card referral" aria-label="Doorverwijzing">
         <span class="app-icon-box"><AppIcon name="file-text" :size="22" /></span>
         <span class="referral-title">{{ referral.careCode }} {{ referral.description }}</span>
         <span class="app-chip">{{ referral.specialization }}</span>
         <span class="app-chip">Duur {{ referral.durationMinutes }} minuten</span>
-        <RouterLink v-if="store.referrals.length > 1" :to="{ name: 'make-appointment' }" class="app-link app-link-with-icon other-referral">
+        <RouterLink
+          v-if="store.referrals.length > 1 && !rescheduleId"
+          :to="{ name: 'make-appointment' }"
+          class="app-link app-link-with-icon other-referral"
+        >
           <AppIcon name="chevron-left" :size="18" />
           Andere doorverwijzing
         </RouterLink>
@@ -100,11 +120,11 @@ async function saveAppointment() {
 
       <ErrorSummary :message="store.error" />
 
-      <!-- After saving only the confirmation is shown (AFS-01 AC2) -->
+      <!-- After saving only the confirmation is shown (AFS-01 AC2, AFS-04 AC2) -->
       <section v-if="store.bookedSlot" class="app-card confirmation" role="status">
         <div class="confirmation-heading">
           <span class="app-icon-box check"><AppIcon name="check" /></span>
-          <h2>Je afspraak is opgeslagen</h2>
+          <h2>{{ rescheduleId ? 'Je afspraak is verzet' : 'Je afspraak is opgeslagen' }}</h2>
         </div>
         <div class="confirmation-details">
           <p class="summary-title">
@@ -113,6 +133,15 @@ async function saveAppointment() {
           <p>{{ store.bookedSlot.specialistName }}</p>
           <p v-if="referral">{{ referral.careCode }} {{ referral.description }}</p>
         </div>
+        <RouterLink v-if="rescheduleId" :to="{ name: 'my-appointments' }" class="app-button">Naar mijn afspraken</RouterLink>
+        <RouterLink v-else :to="{ name: 'patient-start' }" class="app-button">Naar de startpagina</RouterLink>
+      </section>
+
+      <!-- AFS-01 AC5: this referral already has an appointment, for example when the patient opens an old link.
+           AFS-04: when rescheduling the calendar is shown anyway. -->
+      <section v-else-if="referral?.hasAppointment && !rescheduleId" class="app-card confirmation" role="status">
+        <p>Je hebt voor deze doorverwijzing al een afspraak:</p>
+        <p class="summary-title">{{ formatPlannedAppointment(referral.plannedAppointment) }}</p>
         <RouterLink :to="{ name: 'patient-start' }" class="app-button">Naar de startpagina</RouterLink>
       </section>
 
@@ -148,7 +177,17 @@ async function saveAppointment() {
             <template v-else>
               <div class="panel-heading">
                 <h2 class="day-title">{{ formatDay(selectedDate) }}</h2>
-                <p>U kunt kiezen uit de volgende tijden voor deze datum.</p>
+                <p>Je kunt kiezen uit de volgende tijden voor deze datum.</p>
+              </div>
+
+              <div v-if="ownAppointments.length > 0" class="own-notice" role="note">
+                <AppIcon name="calendar" :size="20" />
+                <div>
+                  <p v-for="own in ownAppointments" :key="own.startTime" class="own-notice-title">
+                    Je hebt op deze dag al een afspraak: {{ own.startTime }} tot {{ own.endTime }}, {{ own.title }}
+                  </p>
+                  <p>Tijden die daarmee botsen kun je niet kiezen.</p>
+                </div>
               </div>
 
               <div class="times-scroll">
@@ -187,7 +226,7 @@ async function saveAppointment() {
                 </p>
 
                 <button type="button" class="app-button" :disabled="!chosenSlot || store.loading" @click="saveAppointment">
-                  Afspraak opslaan
+                  {{ rescheduleId ? 'Afspraak verzetten' : 'Afspraak opslaan' }}
                 </button>
               </div>
             </template>
@@ -267,6 +306,25 @@ h2 {
   width: 56px;
   height: 56px;
   border-radius: 50%;
+}
+
+.own-notice {
+  display: flex;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border-left: 4px solid var(--primary);
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.own-notice p {
+  margin: 0;
+}
+
+.own-notice-title {
+  font-weight: 700;
 }
 
 .panel-heading p {

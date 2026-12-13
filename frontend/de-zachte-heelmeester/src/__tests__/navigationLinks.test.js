@@ -5,10 +5,13 @@ import router from '@/router/index.js'
 const roles = ['Patient', 'Huisarts', 'Specialist', 'Medewerker', 'Beheerder']
 
 describe('navigationLinksFor', () => {
-  it('patient sees Home and Afspraak inplannen', () => {
+  // AFS-04 and DOS-01: the patient goes to his appointments and his medical record from the navigation
+  it('patient sees Home, Afspraak inplannen, Mijn afspraken and Medisch dossier', () => {
     expect(navigationLinksFor(['Patient']).map((link) => link.label)).toEqual([
       'Home',
       'Afspraak inplannen',
+      'Mijn afspraken',
+      'Medisch dossier',
     ])
   })
 
@@ -44,6 +47,22 @@ describe('navigationLinksFor', () => {
 
   it.each([[[]], [['Unknown']]])('user with roles %j sees no links', (userRoles) => {
     expect(navigationLinksFor(userRoles)).toEqual([])
+  })
+
+  // LOG-05 AC3: with more roles he sees nothing of a role until he has chosen one
+  it('user with more roles sees no links until he chooses a role', () => {
+    expect(navigationLinksFor(['Specialist', 'Patient'])).toEqual([])
+  })
+
+  // LOG-05 AC3: after choosing, a user with more roles can switch to his other role
+  it('user with more roles sees a link to switch his role', () => {
+    const links = navigationLinksFor(['Specialist'], ['Specialist', 'Patient'])
+    expect(links.map((link) => link.label)).toEqual(['Home', 'Planning', 'Rol wisselen'])
+    expect(links.at(-1).name).toBe('choose-role')
+  })
+
+  it('user with one role sees no link to switch his role', () => {
+    expect(navigationLinksFor(['Patient'], ['Patient']).map((link) => link.label)).not.toContain('Rol wisselen')
   })
 
   it.each(roles)('%s has access to every page in his navigation', (role) => {

@@ -841,35 +841,24 @@ namespace De_zachte_heelmeester.Migrations
                     b.ToTable("Employees");
                 });
 
-            modelBuilder.Entity("De_zachte_heelmeester.Models.EmployeeSpecialization", b =>
+            modelBuilder.Entity("De_zachte_heelmeester.Models.LoginCode", b =>
                 {
-                    b.Property<int>("EmployeeId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Specialization")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.HasKey("EmployeeId", "Specialization");
-
-                    b.ToTable("EmployeeSpecializations");
-                });
-
-            modelBuilder.Entity("De_zachte_heelmeester.Models.LoginLink", b =>
-                {
-                    b.Property<int>("LoginLinkId")
+                    b.Property<int>("LoginCodeId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LoginLinkId"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LoginCodeId"));
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("TokenHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("UsedAt")
                         .HasColumnType("datetime2");
@@ -878,14 +867,134 @@ namespace De_zachte_heelmeester.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
-                    b.HasKey("LoginLinkId");
-
-                    b.HasIndex("TokenHash")
-                        .IsUnique();
+                    b.HasKey("LoginCodeId");
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("LoginLinks");
+                    b.ToTable("LoginCodes");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.MedicalRecordAttachment", b =>
+                {
+                    b.Property<int>("MedicalRecordAttachmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MedicalRecordAttachmentId"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int?>("MedicalRecordCommentId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MedicalRecordEntryId")
+                        .HasColumnType("int");
+
+                    b.HasKey("MedicalRecordAttachmentId");
+
+                    b.HasIndex("MedicalRecordCommentId");
+
+                    b.HasIndex("MedicalRecordEntryId");
+
+                    b.ToTable("MedicalRecordAttachments", t =>
+                        {
+                            t.HasCheckConstraint("CK_MedicalRecordAttachments_Owner", "([MedicalRecordEntryId] IS NOT NULL AND [MedicalRecordCommentId] IS NULL)\r\nOR ([MedicalRecordEntryId] IS NULL AND [MedicalRecordCommentId] IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.MedicalRecordComment", b =>
+                {
+                    b.Property<int>("MedicalRecordCommentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MedicalRecordCommentId"));
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("AuthorRole")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("AuthorUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MedicalRecordEntryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("MedicalRecordCommentId");
+
+                    b.HasIndex("AuthorUserId");
+
+                    b.HasIndex("MedicalRecordEntryId");
+
+                    b.ToTable("MedicalRecordComments");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.MedicalRecordEntry", b =>
+                {
+                    b.Property<int>("MedicalRecordEntryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MedicalRecordEntryId"));
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("AuthorRole")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("AuthorUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PatientBSN")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("MedicalRecordEntryId");
+
+                    b.HasIndex("AuthorUserId");
+
+                    b.HasIndex("PatientBSN");
+
+                    b.ToTable("MedicalRecordEntries");
                 });
 
             modelBuilder.Entity("De_zachte_heelmeester.Models.Patient", b =>
@@ -933,6 +1042,16 @@ namespace De_zachte_heelmeester.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Explanation")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<string>("PatientBSN")
                         .IsRequired()
                         .HasMaxLength(9)
@@ -942,9 +1061,46 @@ namespace De_zachte_heelmeester.Migrations
 
                     b.HasIndex("CareCode");
 
+                    b.HasIndex("CreatedByUserId");
+
                     b.HasIndex("PatientBSN");
 
                     b.ToTable("Referrals");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.ReferralAttachment", b =>
+                {
+                    b.Property<int>("ReferralAttachmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ReferralAttachmentId"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int>("ReferralId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("ReferralAttachmentId");
+
+                    b.HasIndex("ReferralId");
+
+                    b.ToTable("ReferralAttachments");
                 });
 
             modelBuilder.Entity("De_zachte_heelmeester.Models.TimeSlot", b =>
@@ -998,10 +1154,6 @@ namespace De_zachte_heelmeester.Migrations
 
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("Name")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
@@ -1258,18 +1410,7 @@ namespace De_zachte_heelmeester.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("De_zachte_heelmeester.Models.EmployeeSpecialization", b =>
-                {
-                    b.HasOne("De_zachte_heelmeester.Models.Employee", "Employee")
-                        .WithMany("Specializations")
-                        .HasForeignKey("EmployeeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Employee");
-                });
-
-            modelBuilder.Entity("De_zachte_heelmeester.Models.LoginLink", b =>
+            modelBuilder.Entity("De_zachte_heelmeester.Models.LoginCode", b =>
                 {
                     b.HasOne("De_zachte_heelmeester.Models.User", "User")
                         .WithMany()
@@ -1278,6 +1419,61 @@ namespace De_zachte_heelmeester.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.MedicalRecordAttachment", b =>
+                {
+                    b.HasOne("De_zachte_heelmeester.Models.MedicalRecordComment", "Comment")
+                        .WithMany("Attachments")
+                        .HasForeignKey("MedicalRecordCommentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("De_zachte_heelmeester.Models.MedicalRecordEntry", "Entry")
+                        .WithMany("Attachments")
+                        .HasForeignKey("MedicalRecordEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Comment");
+
+                    b.Navigation("Entry");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.MedicalRecordComment", b =>
+                {
+                    b.HasOne("De_zachte_heelmeester.Models.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("De_zachte_heelmeester.Models.MedicalRecordEntry", "Entry")
+                        .WithMany("Comments")
+                        .HasForeignKey("MedicalRecordEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Entry");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.MedicalRecordEntry", b =>
+                {
+                    b.HasOne("De_zachte_heelmeester.Models.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("De_zachte_heelmeester.Models.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientBSN")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Patient");
                 });
 
             modelBuilder.Entity("De_zachte_heelmeester.Models.Patient", b =>
@@ -1298,6 +1494,11 @@ namespace De_zachte_heelmeester.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("De_zachte_heelmeester.Models.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("De_zachte_heelmeester.Models.Patient", "Patient")
                         .WithMany()
                         .HasForeignKey("PatientBSN")
@@ -1306,7 +1507,20 @@ namespace De_zachte_heelmeester.Migrations
 
                     b.Navigation("CareTreatment");
 
+                    b.Navigation("CreatedBy");
+
                     b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.ReferralAttachment", b =>
+                {
+                    b.HasOne("De_zachte_heelmeester.Models.Referral", "Referral")
+                        .WithMany("Attachments")
+                        .HasForeignKey("ReferralId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Referral");
                 });
 
             modelBuilder.Entity("De_zachte_heelmeester.Models.TimeSlot", b =>
@@ -1384,9 +1598,19 @@ namespace De_zachte_heelmeester.Migrations
 
             modelBuilder.Entity("De_zachte_heelmeester.Models.Employee", b =>
                 {
-                    b.Navigation("Specializations");
-
                     b.Navigation("TimeSlots");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.MedicalRecordComment", b =>
+                {
+                    b.Navigation("Attachments");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.MedicalRecordEntry", b =>
+                {
+                    b.Navigation("Attachments");
+
+                    b.Navigation("Comments");
                 });
 
             modelBuilder.Entity("De_zachte_heelmeester.Models.Patient", b =>
@@ -1397,6 +1621,8 @@ namespace De_zachte_heelmeester.Migrations
             modelBuilder.Entity("De_zachte_heelmeester.Models.Referral", b =>
                 {
                     b.Navigation("Appointments");
+
+                    b.Navigation("Attachments");
                 });
 
             modelBuilder.Entity("De_zachte_heelmeester.Models.TimeSlot", b =>

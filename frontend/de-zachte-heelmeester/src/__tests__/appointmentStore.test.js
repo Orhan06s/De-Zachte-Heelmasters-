@@ -5,7 +5,7 @@ import { useAppointmentStore } from '@/stores/appointments.js'
 
 // The tests do not call the real API, they decide themselves what the API answers
 vi.mock('@/services/api.js', () => ({
-  default: { get: vi.fn(), post: vi.fn() },
+  default: { get: vi.fn(), post: vi.fn(), put: vi.fn() },
 }))
 
 const slot = { specialistId: 1, specialistName: 'Test Cardioloog', date: '2026-11-30', startTime: '09:00', endTime: '09:45' }
@@ -68,6 +68,36 @@ describe('fetchSlots', () => {
 
     expect(store.bookedSlot).toBeNull()
   })
+
+  // AFS-04 AC2: when rescheduling, the own appointment that moves does not block the calendar
+  it('when rescheduling it asks the moments with the own appointment free', async () => {
+    api.get.mockResolvedValue({ data: [slot] })
+    const store = useAppointmentStore()
+
+    await store.fetchSlots(1, '2026-11-01', '2026-11-30', true)
+
+    expect(api.get).toHaveBeenCalledWith('/api/appointments/available', {
+      params: { referralId: 1, from: '2026-11-01', to: '2026-11-30', reschedule: true },
+    })
+  })
+})
+
+// AFS-04 AC2: rescheduling moves the appointment to the chosen moment
+describe('reschedule', () => {
+  it('after a taken moment it asks the same month again, still for rescheduling', async () => {
+    api.get.mockResolvedValue({ data: [otherSlot] })
+    api.put.mockRejectedValue(apiError(409, 'Dit moment is helaas net door iemand anders geboekt. Kies een ander moment.'))
+    const store = useAppointmentStore()
+    await store.fetchSlots(1, '2026-12-01', '2026-12-31', true)
+    api.get.mockClear()
+
+    const saved = await store.reschedule(5, 1, slot)
+
+    expect(saved).toBe(false)
+    expect(api.get).toHaveBeenCalledWith('/api/appointments/available', {
+      params: { referralId: 1, from: '2026-12-01', to: '2026-12-31', reschedule: true },
+    })
+  })
 })
 
 // AFS-01 AC2: confirming saves the appointment for the referral
@@ -113,8 +143,27 @@ describe('book', () => {
 
     await store.book(1, slot)
 
-    expect(api.get).toHaveBeenLastCalledWith('/api/appointments/available', {
+    expect(api.get).toHaveBeenCalledWith('/api/appointments/available', {
       params: { referralId: 1, from: '2026-12-01', to: '2026-12-31' },
     })
+  })
+
+  // AFS-01 AC5: the referral got an appointment in another screen, so the page can show when that appointment is
+  it('after a refused booking it asks the referrals again', async () => {
+    const planned = { date: '2026-12-14', startTime: '10:00', endTime: '10:45', specialistName: 'Test Cardioloog' }
+    const usedReferral = { referralId: 1, careCode: 'Z0001', description: 'Consult hart', hasAppointment: true, plannedAppointment: planned }
+    api.get.mockImplementation((url) =>
+      Promise.resolve({ data: url === '/api/appointments/referrals' ? [usedReferral] : [] }),
+    )
+    api.post.mockRejectedValue(apiError(409, 'Voor deze doorverwijzing heb je al een afspraak.'))
+    const store = useAppointmentStore()
+    await store.fetchSlots(1, '2026-12-01', '2026-12-31')
+
+    const booked = await store.book(1, slot)
+
+    expect(booked).toBe(false)
+    expect(api.get).toHaveBeenCalledWith('/api/appointments/referrals')
+    expect(store.referrals).toEqual([usedReferral])
+    expect(store.error).toBe('Voor deze doorverwijzing heb je al een afspraak.')
   })
 })

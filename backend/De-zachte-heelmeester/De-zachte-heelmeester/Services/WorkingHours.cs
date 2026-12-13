@@ -1,4 +1,5 @@
 using De_zachte_heelmeester.Models;
+using System.Globalization;
 
 namespace De_zachte_heelmeester.Services;
 
@@ -23,7 +24,25 @@ public static class WorkingHours
     /// </summary>
     public static bool IsWorkingDay(WorkDays workDays, DateOnly date) =>
         workDays.HasFlag(ToWorkDay(date.DayOfWeek));
+    /// <summary>
+    /// Reads a start time like "09:15" and works out the end time. False when it does not start on a quarter
+    /// or does not fit within the working hours.
+    /// </summary>
+    public static bool TryGetTimes(string startTime, int durationQuarters, out TimeSpan start, out TimeSpan end)
+    {
+        end = TimeSpan.Zero;
 
+        if (!TimeSpan.TryParseExact(startTime, @"hh\:mm", CultureInfo.InvariantCulture, out start) ||
+            durationQuarters < 1 || durationQuarters > QuartersPerDay)
+        {
+            return false;
+        }
+
+        end = start + Quarter * durationQuarters;
+
+        var startsOnQuarter = (start - Start).Ticks % Quarter.Ticks == 0;
+        return startsOnQuarter && start >= Start && end <= End;
+    }
     private static WorkDays ToWorkDay(DayOfWeek day) => day switch
     {
         DayOfWeek.Monday => WorkDays.Monday,

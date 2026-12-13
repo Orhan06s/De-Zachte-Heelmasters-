@@ -9,7 +9,8 @@ const route = useRoute()
 const auth = useAuthStore()
 
 // Pages without roles are for everyone, like logging in. They have no navigation.
-const links = computed(() => (route.meta.roles ? navigationLinksFor(auth.roles) : []))
+// LOG-05: with more roles there is also a link to switch the role.
+const links = computed(() => (route.meta.roles ? navigationLinksFor(auth.roles, auth.availableRoles) : []))
 </script>
 
 <template>

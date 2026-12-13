@@ -38,6 +38,12 @@ public class AppointmentServiceTest
         _mockTimeSlotRepository.Setup(r => r.GetBookedAsync(It.IsAny<int>(), It.IsAny<DateOnly>()))
             .ReturnsAsync(new List<TimeSlot>());
 
+        // The patient has no appointments yet
+        _mockTimeSlotRepository.Setup(r => r.GetBookedByPatientAsync(It.IsAny<string>(), It.IsAny<DateOnly>(), It.IsAny<DateOnly>()))
+            .ReturnsAsync(new List<TimeSlot>());
+        _mockReferralRepository.Setup(r => r.GetActiveAppointmentsAsync(It.IsAny<string>()))
+            .ReturnsAsync(new List<Appointment>());
+
         // The lock just runs the work, there is no database in a unit test
         _mockTimeSlotRepository
             .Setup(r => r.RunWithPlanningLockAsync(It.IsAny<int>(), It.IsAny<Func<Task<BookingResult>>>()))
@@ -214,6 +220,30 @@ public class AppointmentServiceTest
         Assert.HasCount(1, result);
         Assert.AreEqual("Cardiologie", result[0].Specialization);
         Assert.AreEqual(45, result[0].DurationMinutes, "3 quarters is 45 minutes.");
+    }
+    
+    [TestMethod]
+    [TestProperty("VWZ-01", "AC2")]
+    public async Task TC_VWZ_02_GetReferralsAsync_WithExplanationAndAttachment_ReturnsBoth()
+    {
+        // Arrange: the huisarts added an explanation and one PDF
+        var referral = CardiologyReferral();
+        referral.Explanation = "Pijn op de borst bij inspanning.";
+        referral.Attachments =
+        [
+            new ReferralAttachment { ReferralAttachmentId = 7, FileName = "ecg.pdf", ContentType = "application/pdf", Size = 2048 }
+        ];
+        _mockReferralRepository.Setup(r => r.GetByPatientBsnAsync(Bsn))
+            .ReturnsAsync(new List<Referral> { referral });
+
+        // Act
+        var result = await _appointmentService.GetReferralsAsync(UserId);
+
+        // Assert
+        Assert.AreEqual("Pijn op de borst bij inspanning.", result[0].Explanation);
+        Assert.HasCount(1, result[0].Attachments);
+        Assert.AreEqual(7, result[0].Attachments[0].ReferralAttachmentId);
+        Assert.AreEqual("ecg.pdf", result[0].Attachments[0].FileName);
     }
 
     [TestMethod]

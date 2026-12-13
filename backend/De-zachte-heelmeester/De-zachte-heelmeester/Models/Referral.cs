@@ -22,6 +22,18 @@ public class Referral
     public Patient Patient { get; set; } = null!;
 
     public CareTreatment CareTreatment { get; set; } = null!;
+    
+    [StringLength(2000)]
+    public string? Explanation { get; set; }
+    
+    public string? CreatedByUserId { get; set; }
+
+    public User? CreatedBy { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+    
+    public ICollection<ReferralAttachment> Attachments { get; set; }
+        = new List<ReferralAttachment>();
 
     public ICollection<Appointment> Appointments { get; set; }
         = new List<Appointment>();
