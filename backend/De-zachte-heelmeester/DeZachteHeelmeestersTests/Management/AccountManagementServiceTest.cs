@@ -25,7 +25,7 @@ public class AccountManagementServiceTest
 
     [TestMethod]
     [TestProperty("BEH-01", "AC1")]
-    public async Task CreateEmployeeAccountAsync_GeneralPractitioner_CreatesAccountWithOnlyGpRoleAndNoEmployee()
+    public async Task TC_BEH_01_CreateEmployeeAccountAsync_GeneralPractitioner_CreatesAccountWithOnlyGpRoleAndNoEmployee()
     {
         // Arrange
         var request = new CreateAccountRequest
@@ -51,7 +51,7 @@ public class AccountManagementServiceTest
 
     [TestMethod]
     [TestProperty("BEH-01", "AC2")]
-    public async Task CreateEmployeeAccountAsync_SpecialistWithMultipleSpecializations_SavesAllSpecializations()
+    public async Task TC_BEH_02_CreateEmployeeAccountAsync_SpecialistWithMultipleSpecializations_SavesAllSpecializations()
     {
         // Arrange
         var request = new CreateAccountRequest
@@ -80,7 +80,7 @@ public class AccountManagementServiceTest
     
     [TestMethod]
     [TestProperty("BEH-01", "AC2")]
-    public async Task CreateEmployeeAccountAsync_SpecialistWithoutSpecializations_ReturnsSpecializationsErrorAndCreatesNothing()
+    public async Task TC_BEH_02_CreateEmployeeAccountAsync_SpecialistWithoutSpecializations_ReturnsSpecializationsErrorAndCreatesNothing()
     {
         // Arrange
         var request = new CreateAccountRequest
@@ -102,7 +102,7 @@ public class AccountManagementServiceTest
     
     [TestMethod]
     [TestProperty("BEH-01", "AC2")]
-    public async Task ChangeUserRoleAsync_ToSpecialistWithoutSpecializations_ReturnsSpecializationsErrorAndChangesNothing()
+    public async Task TC_BEH_02_ChangeUserRoleAsync_ToSpecialistWithoutSpecializations_ReturnsSpecializationsErrorAndChangesNothing()
     {
         // Arrange: an existing medewerker
         var user = new User { Id = "user-emp-1", Email = "medewerker@ziekenhuis.nl", Name = "Sanne de Boer" };
@@ -120,7 +120,7 @@ public class AccountManagementServiceTest
     
     [TestMethod]
     [TestProperty("BEH-01", "AC2")]
-    public async Task ChangeUserRoleAsync_FormerSpecialistBecomesSpecialistAgain_SetsNewSpecializationsOnSameEmployee()
+    public async Task TC_BEH_02_ChangeUserRoleAsync_FormerSpecialistBecomesSpecialistAgain_SetsNewSpecializationsOnSameEmployee()
     {
         // Arrange
         var user = new User { Id = "user-spec-1", Email = "devries@ziekenhuis.nl", Name = "Dr. De Vries" };
@@ -144,7 +144,7 @@ public class AccountManagementServiceTest
     
     [TestMethod]
     [TestProperty("BEH-01", "AC2")]
-    public void GetSpecializations_ReturnsEachSpecializationOfTheCareTreatmentsOnceInAlphabeticalOrder()
+    public void TC_BEH_02_GetSpecializations_ReturnsEachSpecializationOfTheCareTreatmentsOnceInAlphabeticalOrder()
     {
         // Act
         var specializations = _service.GetSpecializations();
@@ -157,7 +157,7 @@ public class AccountManagementServiceTest
     
     [TestMethod]
     [TestProperty("BEH-01", "AC2")]
-    public async Task CreateEmployeeAccountAsync_UnknownSpecialization_ReturnsSpecializationsErrorAndCreatesNothing()
+    public async Task TC_BEH_02_CreateEmployeeAccountAsync_UnknownSpecialization_ReturnsSpecializationsErrorAndCreatesNothing()
     {
         //Arrange
         var request = new CreateAccountRequest
@@ -179,7 +179,7 @@ public class AccountManagementServiceTest
     
     [TestMethod]
     [TestProperty("BEH-01", "AC2")]
-    public async Task ChangeUserRoleAsync_UnknownSpecialization_ReturnsSpecializationsErrorAndChangesNothing()
+    public async Task TC_BEH_02_ChangeUserRoleAsync_UnknownSpecialization_ReturnsSpecializationsErrorAndChangesNothing()
     {
         // Arrange
         var user = new User { Id = "user-emp-1", Email = "medewerker@ziekenhuis.nl", Name = "Sanne de Boer" };
@@ -197,7 +197,7 @@ public class AccountManagementServiceTest
 
     [TestMethod]
     [TestProperty("BEH-01", "AC3")]
-    public async Task ChangeUserRoleAsync_MedewerkerToSpecialist_ReplacesRoleAndCreatesEmployeeWithName()
+    public async Task TC_BEH_03_ChangeUserRoleAsync_MedewerkerToSpecialist_ReplacesRoleAndCreatesEmployeeWithName()
     {
         // Arrange
         var user = new User { Id = "user-emp-1", Email = "medewerker@ziekenhuis.nl", Name = "Sanne de Boer" };
@@ -221,7 +221,7 @@ public class AccountManagementServiceTest
     
     [TestMethod]
     [TestProperty("BEH-01", "AC3")]
-    public async Task ChangeUserRoleAsync_PatientAndMedewerkerToHuisarts_RemovesOnlyMedewerkerAndKeepsPatient()
+    public async Task TC_BEH_03_ChangeUserRoleAsync_PatientAndMedewerkerToHuisarts_RemovesOnlyMedewerkerAndKeepsPatient()
     {
         // Arrange: a medewerker who is also a patient in this hospital
         var user = new User { Id = "user-1", Email = "sanne@ziekenhuis.nl", Name = "Sanne de Boer" };
@@ -242,7 +242,7 @@ public class AccountManagementServiceTest
     [TestProperty("BEH-01", "AC3")]
     [DataRow("Huisarts")]
     [DataRow("Medewerker")]
-    public async Task ChangeUserRoleAsync_ToHuisartsOrMedewerker_CreatesNoEmployee(string newRole)
+    public async Task TC_BEH_03_ChangeUserRoleAsync_ToHuisartsOrMedewerker_CreatesNoEmployee(string newRole)
     {
         // Arrange
         var user = new User { Id = "user-1", Email = "jan@ziekenhuis.nl", Name = "Jan de Wit" };
@@ -261,7 +261,7 @@ public class AccountManagementServiceTest
     
     [TestMethod]
     [TestProperty("BEH-01", "AC3")]
-    public async Task ChangeUserRoleAsync_SpecialistToMedewerker_ClearsSpecializations()
+    public async Task TC_BEH_03_ChangeUserRoleAsync_SpecialistToMedewerker_ClearsSpecializations()
     {
         // Arrange
         var user = new User { Id = "user-spec-1", Email = "cardioloog@ziekenhuis.nl", Name = "Dr. De Vries" };
@@ -304,7 +304,7 @@ public class AccountManagementServiceTest
 
     [TestMethod]
     [TestProperty("BEH-01", "AC4")]
-    public async Task CreateEmployeeAccountAsync_ExistingEmail_ReturnsErrorAndCreatesNoSecondAccount()
+    public async Task TC_BEH_04_CreateEmployeeAccountAsync_ExistingEmail_ReturnsErrorAndCreatesNoSecondAccount()
     {
         // Arrange
         var request = new CreateAccountRequest
@@ -328,7 +328,7 @@ public class AccountManagementServiceTest
 
     [TestMethod]
     [TestProperty("BEH-01", "AC5")]
-    public async Task ChangeUserRoleAsync_ExistingPatientBecomesSpecialist_KeepsPatientRoleAndAddsSpecialist()
+    public async Task TC_BEH_03_ChangeUserRoleAsync_ExistingPatientBecomesSpecialist_KeepsPatientRoleAndAddsSpecialist()
     {
         // Arrange
         var patientUser = new User { Id = "user-pat-1", Email = "patient.arts@ziekenhuis.nl" };
