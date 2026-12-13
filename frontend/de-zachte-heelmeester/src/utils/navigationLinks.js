@@ -7,7 +7,7 @@ const pages = {
   Huisarts: [],
   Specialist: [{ label: 'Planning', name: 'specialist-planning', activeOn: ['specialist-planning'] }],
   Medewerker: [],
-  Beheerder: [],
+    Beheerder: [{ label: 'Gebruikers', name: 'admin-users', activeOn: ['admin-users'] }],
 }
 
 export function navigationLinksFor(roles) {

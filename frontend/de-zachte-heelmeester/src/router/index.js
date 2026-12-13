@@ -8,6 +8,7 @@ import PlanningView from '@/views/PlanningView.vue'
 import { useAuthStore } from '@/stores/auth.js'
 import { startPageFor, hasAccess } from '@/utils/startPage.js'
 import VerifyLinkView from '@/views/VerifyLinkView.vue'
+import AccountsView from '@/views/AccountsView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -24,6 +25,7 @@ const router = createRouter({
     { path: '/specialist/planning', name: 'specialist-planning', component: PlanningView, meta: { roles: ['Specialist'] } },
     { path: '/medewerker', name: 'employee-start', component: StartView, meta: { title: 'medewerker', roles: ['Medewerker'] } },
     { path: '/beheerder', name: 'admin-start', component: StartView, meta: { title: 'beheerder', roles: ['Beheerder'] } },
+    { path: '/beheerder/gebruikers', name: 'admin-users', component: AccountsView, meta: { title: 'gebruikers', roles: ['Beheerder']  } },
   ],
 })
 

@@ -1,0 +1,60 @@
+.account-dialog {
+  box-sizing: border-box;
+  width: calc(100% - 2rem);
+  max-width: 600px;
+  padding: 2rem;
+  border: 1px solid var(--soft);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.account-dialog::backdrop {
+  background: rgb(20 34 46 / 60%);
+}
+
+h2 {
+  margin: 0 0 1.5rem;
+  font-size: 1.5rem;
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.secondary-button {
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border: 2px solid var(--primary);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.secondary-button:hover {
+  background: var(--soft);
+}
+
+.secondary-button:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.submit-hint {
+  text-align: right;
+}
+
+@media (max-width: 480px) {
+  .account-dialog {
+    padding: 1.25rem;
+  }
+
+  .buttons {
+    flex-direction: column-reverse;
+  }
+}
