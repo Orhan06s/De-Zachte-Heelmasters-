@@ -68,6 +68,7 @@ namespace De_zachte_heelmeester
             builder.Services.AddScoped<ILoginCodeRepository, LoginCodeRepository>();
             builder.Services.AddScoped<ILoginCodeService, LoginCodeService>();
             builder.Services.Configure<TestDataOptions>(builder.Configuration.GetSection("TestData"));
+            builder.Services.AddScoped<ITestReferralService, TestReferralService>();
 
             // LOG-05: log in with the roles of the user, or with only the role he chose
             builder.Services.AddScoped<IRoleSignInService, RoleSignInService>();
