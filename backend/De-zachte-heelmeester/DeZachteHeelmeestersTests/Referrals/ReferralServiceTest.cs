@@ -106,7 +106,7 @@ public class ReferralServiceTest
 
     [TestMethod]
     [TestProperty("VWZ-02", "AC1")]
-    public async Task CreateAsync_UnknownPatient_CreatesPatientWithoutAccount()
+    public async Task TC_VWZ_04_CreateAsync_UnknownPatient_CreatesPatientWithoutAccount()
     {
         // Arrange
         var request = ValidRequest();
@@ -123,7 +123,7 @@ public class ReferralServiceTest
 
     [TestMethod]
     [TestProperty("VWZ-02", "AC3")]
-    public async Task CreateAsync_InvalidBsn_ReturnsBsnErrorAndSavesNothing()
+    public async Task TC_VWZ_06_CreateAsync_InvalidBsn_ReturnsBsnErrorAndSavesNothing()
     {
         // Arrange
         var request = ValidRequest();

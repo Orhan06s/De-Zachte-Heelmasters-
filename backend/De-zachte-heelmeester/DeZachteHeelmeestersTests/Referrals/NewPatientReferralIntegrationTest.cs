@@ -11,7 +11,7 @@ namespace DeZachteHeelmeestersTests.Referrals;
 
 /// <summary>
 /// VWZ-02: the huisarts refers a patient who is not in the system yet. Integration tests for test cases TC-VWZ-04 to TC-VWZ-06.
-/// Uses POST /api/general-practitioner/referrals from VWZ-01, so these tests fail until VWZ-01 is in master.
+/// Uses POST /api/general-practitioner/referrals from VWZ-01.
 /// </summary>
 [TestClass]
 public class NewPatientReferralIntegrationTest
