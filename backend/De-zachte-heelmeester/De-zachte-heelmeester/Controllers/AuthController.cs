@@ -165,6 +165,18 @@ public class AuthController : ControllerBase
 
         return Ok(new { roles = new[] { request.Role } });
     }
+    
+    /// <summary>
+    /// Logs the user out. The authentication cookie is removed.
+    /// </summary>
+    /// <response code="204">Logged out.</response>
+    [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Logout()
+    {
+        await _signInManager.SignOutAsync();
+        return NoContent();
+    }
 
     /// <summary>
     /// Returns the email address and roles of the logged-in user.
