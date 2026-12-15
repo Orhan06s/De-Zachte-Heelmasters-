@@ -124,6 +124,7 @@ public class NewPatientReferralIntegrationTest
     [TestProperty("VWZ-02", "AC3")]
     [DataRow("")]
     [DataRow("123456789")]
+    [DataRow("000000000")]
     public async Task TC_VWZ_06_MissingOrInvalidBsn_ShowsErrorAndSavesNothing(string bsn)
     {
         // Arrange

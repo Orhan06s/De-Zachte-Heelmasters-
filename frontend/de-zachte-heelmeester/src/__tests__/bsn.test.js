@@ -15,7 +15,7 @@ describe('TC-VWZ-06 bsnErrorFor', () => {
     expect(bsnErrorFor(bsn)).toBe('Een BSN bestaat uit 9 cijfers.')
   })
 
-  it('9 digits that fail the elfproef give an error', () => {
-    expect(bsnErrorFor('123456789')).toBe('Vul een geldig BSN in.')
+  it.each(['123456789', '000000000'])('%s is not a real BSN and gives an error', (bsn) => {
+    expect(bsnErrorFor(bsn)).toBe('Vul een geldig BSN in.')
   })
 })
