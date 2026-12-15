@@ -68,6 +68,7 @@ namespace De_zachte_heelmeester
             builder.Services.AddScoped<ILoginCodeRepository, LoginCodeRepository>();
             builder.Services.AddScoped<ILoginCodeService, LoginCodeService>();
             builder.Services.Configure<TestDataOptions>(builder.Configuration.GetSection("TestData"));
+            builder.Services.AddScoped<ITestReferralService, TestReferralService>();
 
             // LOG-05: log in with the roles of the user, or with only the role he chose
             builder.Services.AddScoped<IRoleSignInService, RoleSignInService>();
@@ -106,6 +107,9 @@ namespace De_zachte_heelmeester
             builder.Services.AddScoped<IAppointmentChangeService, AppointmentChangeService>();
             builder.Services.Configure<LoginOptions>(builder.Configuration.GetSection("Login"));
             builder.Services.AddScoped<IPlanningService, PlanningService>();
+            builder.Services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();
+            builder.Services.AddScoped<IMedicalRecordService, MedicalRecordService>();
+
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("VueFrontend", policy =>

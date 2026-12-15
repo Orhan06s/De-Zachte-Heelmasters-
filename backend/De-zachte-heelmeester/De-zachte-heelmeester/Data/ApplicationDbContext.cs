@@ -24,6 +24,9 @@ namespace De_zachte_heelmeester.Data
         public DbSet<Referral> Referrals => Set<Referral>();
         public DbSet<CareTreatment> CareTreatments => Set<CareTreatment>();
         public DbSet<ReferralAttachment> ReferralAttachments => Set<ReferralAttachment>();
+        public DbSet<MedicalRecordEntry> MedicalRecordEntries => Set<MedicalRecordEntry>();
+        public DbSet<MedicalRecordComment> MedicalRecordComments => Set<MedicalRecordComment>();
+        public DbSet<MedicalRecordAttachment> MedicalRecordAttachments => Set<MedicalRecordAttachment>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -115,6 +118,55 @@ namespace De_zachte_heelmeester.Data
                 .WithMany(r => r.Attachments)
                 .HasForeignKey(a => a.ReferralId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+
+            // Patient - MedicalRecordEntry (1 to many). Restrict: nothing in the record is ever deleted
+            builder.Entity<MedicalRecordEntry>()
+                .HasOne(e => e.Patient)
+                .WithMany()
+                .HasForeignKey(e => e.PatientBSN)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // User - MedicalRecordEntry (author, 1 to many)
+            builder.Entity<MedicalRecordEntry>()
+                .HasOne(e => e.Author)
+                .WithMany()
+                .HasForeignKey(e => e.AuthorUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // MedicalRecordEntry - MedicalRecordComment (1 to many)
+            builder.Entity<MedicalRecordComment>()
+                .HasOne(c => c.Entry)
+                .WithMany(e => e.Comments)
+                .HasForeignKey(c => c.MedicalRecordEntryId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // User - MedicalRecordComment (author, 1 to many)
+            builder.Entity<MedicalRecordComment>()
+                .HasOne(c => c.Author)
+                .WithMany()
+                .HasForeignKey(c => c.AuthorUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // MedicalRecordEntry / MedicalRecordComment - MedicalRecordAttachment (1 to many)
+            builder.Entity<MedicalRecordAttachment>()
+                .HasOne(a => a.Entry)
+                .WithMany(e => e.Attachments)
+                .HasForeignKey(a => a.MedicalRecordEntryId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<MedicalRecordAttachment>()
+                .HasOne(a => a.Comment)
+                .WithMany(c => c.Attachments)
+                .HasForeignKey(a => a.MedicalRecordCommentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // An attachment belongs to exactly one event or one reaction
+            builder.Entity<MedicalRecordAttachment>()
+                .ToTable(a => a.HasCheckConstraint("CK_MedicalRecordAttachments_Owner", """
+                    ([MedicalRecordEntryId] IS NOT NULL AND [MedicalRecordCommentId] IS NULL)
+                    OR ([MedicalRecordEntryId] IS NULL AND [MedicalRecordCommentId] IS NOT NULL)
+                    """));
 
             // List of care treatments from the case, filled by the migration
             builder.Entity<CareTreatment>()

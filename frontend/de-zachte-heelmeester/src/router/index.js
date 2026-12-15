@@ -9,6 +9,7 @@ import PatientDossierView from '@/views/PatientDossierView.vue'
 import PlanningView from '@/views/PlanningView.vue'
 import AgendasView from '@/views/AgendasView.vue'
 import EmployeeRescheduleView from '@/views/EmployeeRescheduleView.vue'
+import MedicalRecordView from '@/views/MedicalRecordView.vue'
 import ChooseRoleView from '@/views/ChooseRoleView.vue'
 import { useAuthStore } from '@/stores/auth.js'
 import { startPageFor, hasAccess } from '@/utils/startPage.js'
@@ -48,6 +49,12 @@ const router = createRouter({
       path: '/patient/afspraak-maken/:referralId',
       name: 'choose-moment',
       component: MakeAppointmentView,
+      meta: { roles: ['Patient'] },
+    },
+    {
+      path: '/patient/dossier',
+      name: 'medical-record',
+      component: MedicalRecordView,
       meta: { roles: ['Patient'] },
     },
     {

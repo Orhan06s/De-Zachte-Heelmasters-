@@ -170,6 +170,23 @@ public class LoginCodeServiceTests
         Assert.AreEqual("jan@gmail.com", _mail.Sent[0].To);
     }
 
+    // The code of a test account can go to more people, like the teacher and the team members (separated by ;)
+    [TestMethod]
+    public async Task SendCode_TestAccount_SendsCodeToEveryCopyAddress()
+    {
+        _service = CreateService(new TestDataOptions
+        {
+            Email = "zachteheelmeester@gmail.com",
+            CodeCopyTo = $"{TeacherEmail}; teamlid1@gmail.com;teamlid2@gmail.com"
+        });
+
+        await _service.SendCodeAsync("user-1", "zachteheelmeester+patient@gmail.com");
+
+        CollectionAssert.AreEqual(
+            new List<string> { "zachteheelmeester+patient@gmail.com", TeacherEmail, "teamlid1@gmail.com", "teamlid2@gmail.com" },
+            _mail.Sent.Select(m => m.To).ToList());
+    }
+
     private LoginCodeService CreateService(TestDataOptions testData) =>
         new(_codes, _clock, _mail, Options.Create(testData));
 
