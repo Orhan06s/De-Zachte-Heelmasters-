@@ -12,6 +12,6 @@ function passesElfproef(bsn) {
 export function bsnErrorFor(bsn) {
   if (bsn === '') return 'Vul het BSN van de patiënt in.'
   if (!/^\d{9}$/.test(bsn)) return 'Een BSN bestaat uit 9 cijfers.'
-  if (!passesElfproef(bsn)) return 'Vul een geldig BSN in.'
+  if (bsn === '000000000' || !passesElfproef(bsn)) return 'Vul een geldig BSN in.'
   return ''
 }
