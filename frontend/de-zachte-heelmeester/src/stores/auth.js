@@ -105,8 +105,20 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  // Logs the user out. Also when the server cannot be reached, the user is logged out in the app.
+  async function logout() {
+    try {
+      await api.post('/api/auth/logout')
+    } catch {
+      // The cookie is removed by the server. Without connection there is nothing more to do.
+    } finally {
+      roles.value = []
+      availableRoles.value = []
+    }
+  }
+
   return {
     loading, error, errors, roles, availableRoles, accessMessage, checkEmailMessage,
-    register, login, verifyCode, fetchCurrentUser, selectRole,
+    register, login, verifyCode, fetchCurrentUser, selectRole, logout
   }
 })
