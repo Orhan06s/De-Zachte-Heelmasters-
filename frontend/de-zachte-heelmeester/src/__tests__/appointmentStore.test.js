@@ -167,3 +167,44 @@ describe('book', () => {
     expect(store.error).toBe('Voor deze doorverwijzing heb je al een afspraak.')
   })
 })
+// VWZ-01 AC2: the patient opens the attachment the huisarts added to the referral
+describe('openReferralAttachment', () => {
+  beforeEach(() => {
+    vi.stubGlobal('open', vi.fn())
+    URL.createObjectURL = vi.fn(() => 'blob:verwijzing')
+    URL.revokeObjectURL = vi.fn()
+  })
+
+  // TC-VWZ-02: the file opens in a new tab
+  it('opens the file in a new tab', async () => {
+    const file = new Blob(['%PDF'], { type: 'application/pdf' })
+    api.get.mockResolvedValue({ data: file })
+    const store = useAppointmentStore()
+
+    const opened = await store.openReferralAttachment(7)
+
+    expect(api.get).toHaveBeenCalledWith('/api/appointments/referrals/attachments/7', {
+      responseType: 'blob',
+    })
+    expect(URL.createObjectURL).toHaveBeenCalledWith(file)
+    expect(window.open).toHaveBeenCalledWith('blob:verwijzing', '_blank')
+    expect(opened).toBe(true)
+  })
+
+  // TC-VWZ-02: no access gives the message, no file, and the referrals stay on the screen
+  it('without access it gives the message and keeps the referrals', async () => {
+    const referral = { referralId: 1, careCode: 'Z0001', explanation: 'Graag een ECG', attachments: [] }
+    api.get.mockResolvedValueOnce({ data: [referral] })
+    const message = new Blob([JSON.stringify({ message: 'Je hebt geen toegang tot deze bijlage.' })])
+    api.get.mockRejectedValueOnce(Object.assign(new Error('Request failed'), { response: { status: 403, data: message } }))
+    const store = useAppointmentStore()
+    await store.fetchReferrals()
+
+    const opened = await store.openReferralAttachment(99)
+
+    expect(opened).toBe(false)
+    expect(window.open).not.toHaveBeenCalled()
+    expect(store.error).toBe('Je hebt geen toegang tot deze bijlage.')
+    expect(store.referrals).toEqual([referral])
+  })
+})
