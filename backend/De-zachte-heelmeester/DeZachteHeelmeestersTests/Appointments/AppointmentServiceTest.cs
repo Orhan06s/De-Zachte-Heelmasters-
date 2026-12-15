@@ -54,6 +54,7 @@ public class AppointmentServiceTest
             _mockPatientRepository.Object,
             _mockTimeSlotRepository.Object,
             _mockReferralRepository.Object,
+            new Mock<IAppointmentRepository>().Object,
             _mockClock.Object);
     }
 

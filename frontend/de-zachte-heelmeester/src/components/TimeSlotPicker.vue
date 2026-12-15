@@ -7,6 +7,8 @@ import AppIcon from '@/components/AppIcon.vue'
 const props = defineProps({
   times: { type: Array, required: true },
   selectedTime: { type: String, default: null },
+  // What a screen reader says for a time that is already planned (AFS-05: about the patient instead of 'je')
+  plannedText: { type: String, default: undefined },
 })
 
 const emit = defineEmits(['select-time'])
@@ -27,7 +29,7 @@ const parts = computed(() => splitByPartOfDay(props.times))
           :class="{ selected: time.startTime === selectedTime, own: time.overlapsOwnAppointment }"
           :disabled="time.overlapsOwnAppointment"
           :aria-pressed="time.startTime === selectedTime"
-          :aria-label="timeLabel(time)"
+          :aria-label="timeLabel(time, plannedText)"
           @click="emit('select-time', time.startTime)"
         >
           <span class="time-text">{{ time.startTime }}</span>

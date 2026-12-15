@@ -188,6 +188,16 @@ describe('splitByPartOfDay', () => {
 
 // What a screen reader says for a time button
 describe('timeLabel', () => {
+  // AFS-05: on the screen of the employee the planned time is about the patient
+  it('a planned time can be read with another text', () => {
+    expect(
+      timeLabel(
+        { startTime: '14:00', endTime: '14:45', specialistCount: 1, overlapsOwnAppointment: true },
+        'de patiënt heeft dan al een afspraak',
+      ),
+    ).toBe('14:00 tot 14:45, de patiënt heeft dan al een afspraak')
+  })
+
   it('says how many specialists are free', () => {
     expect(timeLabel({ startTime: '09:00', endTime: '09:45', specialistCount: 2, overlapsOwnAppointment: false })).toBe(
       '09:00 tot 09:45, 2 specialisten vrij',
