@@ -37,7 +37,7 @@ public class TestEnvironment
 
         // The API also reads the connection string from environment variables, so it uses the test database.
         Environment.SetEnvironmentVariable("ConnectionStrings__DefaultConnection", TestConnectionString);
-                // Tests never use your own settings: no email verification and no real email
+        // Tests never use your own settings: no email verification and no real email
         Api = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureAppConfiguration((_, config) =>
                 config.AddInMemoryCollection(new Dictionary<string, string?>
@@ -85,6 +85,29 @@ public class TestEnvironment
         Assert.IsTrue(created.Succeeded, "The test user could not be created.");
 
         await userManager.AddToRoleAsync(user, role);
+        return email;
+    }
+
+    /// <summary>
+    /// Creates a test user with a unique email address and the given roles, or no role at all (LOG-05).
+    /// Returns the email address.
+    /// </summary>
+    public static async Task<string> CreateUserWithRolesAsync(string password, params string[] roles)
+    {
+        var email = $"test-{Guid.NewGuid():N}@test.nl";
+
+        using var scope = Api.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+
+        var user = new User { UserName = email, Email = email };
+        var created = await userManager.CreateAsync(user, password);
+        Assert.IsTrue(created.Succeeded, "The test user could not be created.");
+
+        if (roles.Length > 0)
+        {
+            await userManager.AddToRolesAsync(user, roles);
+        }
+
         return email;
     }
 }
