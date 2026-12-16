@@ -5,7 +5,7 @@ namespace DeZachteHeelmeestersTests.Access;
 
 /// <summary>
 /// TOE-02: a specialist asks access to a medical record and the patient answers.
-/// Integration tests for test cases TC-TOE-06 to TC-TOE-08 and TC-TOE-14 to TC-TOE-17.
+/// Integration tests for test cases TC-TOE-06 to TC-TOE-08 and TC-TOE-14 to TC-TOE-18.
 /// </summary>
 [TestClass]
 public class AccessRequestIntegrationTest
@@ -15,6 +15,7 @@ public class AccessRequestIntegrationTest
     private const string RequestNotFoundMessage = "Deze aanvraag is niet gevonden.";
     private const string AlreadyRequestedMessage = "Je hebt al toegang aangevraagd. De patiënt heeft nog niet geantwoord.";
     private const string PatientNotFoundMessage = "Deze patiënt is niet gevonden.";
+    private const string AlreadyAnsweredMessage = "Je hebt deze aanvraag al beantwoord.";
 
     [TestMethod]
     [TestProperty("TOE-02", "AC1")]
@@ -167,5 +168,28 @@ public class AccessRequestIntegrationTest
         // Assert
         Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
         Assert.AreEqual(PatientNotFoundMessage, await AppointmentTestHelpers.ReadErrorMessageAsync(response));
+    }
+
+    [TestMethod]
+    [TestProperty("TOE-02", "AC3")]
+    public async Task TC_TOE_18_AnsweredRequest_CannotBeAnsweredAgain()
+    {
+        // Arrange: the patient already denied the request
+        using var specialist = await AppointmentTestHelpers.LoggedInSpecialistAsync();
+        using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
+        var requestId = await AccessRequestTestHelpers.PlaceRequestAsync(specialist, patient);
+        var denied = await AccessRequestTestHelpers.DenyAsync(patient, requestId);
+        Assert.AreEqual(HttpStatusCode.NoContent, denied.StatusCode, "Denying should succeed first (204).");
+
+        // Act: for example from an old tab
+        var response = await AccessRequestTestHelpers.ApproveAsync(patient, requestId);
+
+        // Assert: the first answer stays
+        Assert.AreEqual(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.AreEqual(AlreadyAnsweredMessage, await AppointmentTestHelpers.ReadErrorMessageAsync(response));
+
+        var sent = await AccessRequestTestHelpers.GetSentAsync(specialist, patient);
+        Assert.AreEqual("Denied", sent.Status);
+        Assert.IsFalse(sent.HasAccess);
     }
 }
