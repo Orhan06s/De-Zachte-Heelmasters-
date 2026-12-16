@@ -5,7 +5,7 @@ namespace DeZachteHeelmeestersTests.Access;
 
 /// <summary>
 /// TOE-02: a specialist asks access to a medical record and the patient answers.
-/// Integration tests for test cases TC-TOE-06 to TC-TOE-08 and TC-TOE-14.
+/// Integration tests for test cases TC-TOE-06 to TC-TOE-08, TC-TOE-14 and TC-TOE-15.
 /// </summary>
 [TestClass]
 public class AccessRequestIntegrationTest
@@ -110,5 +110,26 @@ public class AccessRequestIntegrationTest
         var sent = await AccessRequestTestHelpers.GetSentAsync(specialist, patient);
         Assert.AreEqual("Pending", sent.Status);
         Assert.IsFalse(sent.HasAccess);
+    }
+
+
+    [TestMethod]
+    [TestProperty("TOE-02", "Role check")]
+    [DataRow("Patient")]
+    [DataRow("Huisarts")]
+    [DataRow("Medewerker")]
+    [DataRow("Beheerder")]
+    public async Task TC_TOE_15_OtherRole_CannotRequestAccess(string role)
+    {
+        // Arrange
+        using var client = await AppointmentTestHelpers.LoggedInClientAsync(role);
+        using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
+
+        // Act
+        var response = await AccessRequestTestHelpers.RequestAccessAsync(client, patient.Bsn);
+
+        // Assert
+        Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.HasCount(0, await AccessRequestTestHelpers.GetReceivedAsync(patient), "No request should be saved.");
     }
 }
