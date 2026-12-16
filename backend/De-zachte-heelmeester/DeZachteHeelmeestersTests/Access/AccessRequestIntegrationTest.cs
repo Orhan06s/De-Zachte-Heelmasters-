@@ -5,7 +5,7 @@ namespace DeZachteHeelmeestersTests.Access;
 
 /// <summary>
 /// TOE-02: a specialist asks access to a medical record and the patient answers.
-/// Integration tests for test cases TC-TOE-06 to TC-TOE-08, TC-TOE-14 and TC-TOE-15.
+/// Integration tests for test cases TC-TOE-06 to TC-TOE-08 and TC-TOE-14 to TC-TOE-16.
 /// </summary>
 [TestClass]
 public class AccessRequestIntegrationTest
@@ -13,6 +13,7 @@ public class AccessRequestIntegrationTest
     // Texts shown to the user, so they stay in Dutch.
     private const string AlreadyHasAccessMessage = "Je hebt al toegang tot dit dossier.";
     private const string RequestNotFoundMessage = "Deze aanvraag is niet gevonden.";
+    private const string AlreadyRequestedMessage = "Je hebt al toegang aangevraagd. De patiënt heeft nog niet geantwoord.";
 
     [TestMethod]
     [TestProperty("TOE-02", "AC1")]
@@ -112,7 +113,6 @@ public class AccessRequestIntegrationTest
         Assert.IsFalse(sent.HasAccess);
     }
 
-
     [TestMethod]
     [TestProperty("TOE-02", "Role check")]
     [DataRow("Patient")]
@@ -131,5 +131,23 @@ public class AccessRequestIntegrationTest
         // Assert
         Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.HasCount(0, await AccessRequestTestHelpers.GetReceivedAsync(patient), "No request should be saved.");
+    }
+
+    [TestMethod]
+    [TestProperty("TOE-02", "AC1")]
+    public async Task TC_TOE_16_SecondRequest_WhileFirstIsOpen_IsRefused()
+    {
+        // Arrange
+        using var specialist = await AppointmentTestHelpers.LoggedInSpecialistAsync();
+        using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
+        await AccessRequestTestHelpers.PlaceRequestAsync(specialist, patient);
+
+        // Act
+        var response = await AccessRequestTestHelpers.RequestAccessAsync(specialist.Client, patient.Bsn);
+
+        // Assert: the patient still sees one request
+        Assert.AreEqual(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.AreEqual(AlreadyRequestedMessage, await AppointmentTestHelpers.ReadErrorMessageAsync(response));
+        Assert.HasCount(1, await AccessRequestTestHelpers.GetReceivedAsync(patient));
     }
 }
