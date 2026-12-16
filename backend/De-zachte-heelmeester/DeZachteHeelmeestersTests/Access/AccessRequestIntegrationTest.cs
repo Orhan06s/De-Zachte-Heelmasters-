@@ -5,13 +5,14 @@ namespace DeZachteHeelmeestersTests.Access;
 
 /// <summary>
 /// TOE-02: a specialist asks access to a medical record and the patient answers.
-/// Integration tests for test case TC-TOE-06, TC-TOE-07 and TC-TOE-08.
+/// Integration tests for test cases TC-TOE-06 to TC-TOE-08 and TC-TOE-14.
 /// </summary>
 [TestClass]
 public class AccessRequestIntegrationTest
 {
     // Texts shown to the user, so they stay in Dutch.
     private const string AlreadyHasAccessMessage = "Je hebt al toegang tot dit dossier.";
+    private const string RequestNotFoundMessage = "Deze aanvraag is niet gevonden.";
 
     [TestMethod]
     [TestProperty("TOE-02", "AC1")]
@@ -86,5 +87,28 @@ public class AccessRequestIntegrationTest
         Assert.AreEqual("Denied", sent.Status);
         Assert.IsFalse(sent.HasAccess, "The specialist should not have access.");
         Assert.HasCount(0, await AccessRequestTestHelpers.GetReceivedAsync(patient), "The request should no longer be open.");
+    }
+
+    [TestMethod]
+    [TestProperty("TOE-02", "AC2")]
+    public async Task TC_TOE_14_OtherPatient_CannotSeeOrApproveRequest()
+    {
+        // Arrange: the request belongs to patient, not to otherPatient
+        using var specialist = await AppointmentTestHelpers.LoggedInSpecialistAsync();
+        using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
+        using var otherPatient = await AppointmentTestHelpers.LoggedInPatientAsync();
+        var requestId = await AccessRequestTestHelpers.PlaceRequestAsync(specialist, patient);
+
+        // Act
+        var response = await AccessRequestTestHelpers.ApproveAsync(otherPatient, requestId);
+
+        // Assert: nothing changed
+        Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.AreEqual(RequestNotFoundMessage, await AppointmentTestHelpers.ReadErrorMessageAsync(response));
+        Assert.HasCount(0, await AccessRequestTestHelpers.GetReceivedAsync(otherPatient));
+
+        var sent = await AccessRequestTestHelpers.GetSentAsync(specialist, patient);
+        Assert.AreEqual("Pending", sent.Status);
+        Assert.IsFalse(sent.HasAccess);
     }
 }
