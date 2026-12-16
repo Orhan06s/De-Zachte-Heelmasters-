@@ -9,7 +9,13 @@ public static class BsnValidator
         {
             return false;
         }
-        
+
+        // Only zeros passes the elfproef, but the database refuses it (CK_Patients_BSN)
+        if (bsn == "000000000")
+        {
+            return false;
+        }
+
         // elf proef
         var sum = 0;
         for (var i = 0; i < 8; i++)
