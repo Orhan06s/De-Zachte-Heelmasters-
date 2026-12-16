@@ -5,7 +5,7 @@ namespace DeZachteHeelmeestersTests.Access;
 
 /// <summary>
 /// TOE-02: a specialist asks access to a medical record and the patient answers.
-/// Integration tests for test cases TC-TOE-06 to TC-TOE-08 and TC-TOE-14 to TC-TOE-16.
+/// Integration tests for test cases TC-TOE-06 to TC-TOE-08 and TC-TOE-14 to TC-TOE-17.
 /// </summary>
 [TestClass]
 public class AccessRequestIntegrationTest
@@ -14,6 +14,7 @@ public class AccessRequestIntegrationTest
     private const string AlreadyHasAccessMessage = "Je hebt al toegang tot dit dossier.";
     private const string RequestNotFoundMessage = "Deze aanvraag is niet gevonden.";
     private const string AlreadyRequestedMessage = "Je hebt al toegang aangevraagd. De patiënt heeft nog niet geantwoord.";
+    private const string PatientNotFoundMessage = "Deze patiënt is niet gevonden.";
 
     [TestMethod]
     [TestProperty("TOE-02", "AC1")]
@@ -149,5 +150,22 @@ public class AccessRequestIntegrationTest
         Assert.AreEqual(HttpStatusCode.Conflict, response.StatusCode);
         Assert.AreEqual(AlreadyRequestedMessage, await AppointmentTestHelpers.ReadErrorMessageAsync(response));
         Assert.HasCount(1, await AccessRequestTestHelpers.GetReceivedAsync(patient));
+    }
+
+    [TestMethod]
+    [TestProperty("TOE-02", "AC1")]
+    [DataRow("")]
+    [DataRow("000000000")]
+    public async Task TC_TOE_17_UnknownPatient_ShowsMessage(string bsn)
+    {
+        // Arrange
+        using var specialist = await AppointmentTestHelpers.LoggedInSpecialistAsync();
+
+        // Act
+        var response = await AccessRequestTestHelpers.RequestAccessAsync(specialist.Client, bsn);
+
+        // Assert
+        Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.AreEqual(PatientNotFoundMessage, await AppointmentTestHelpers.ReadErrorMessageAsync(response));
     }
 }
