@@ -5,11 +5,14 @@ namespace DeZachteHeelmeestersTests.Access;
 
 /// <summary>
 /// TOE-02: a specialist asks access to a medical record and the patient answers.
-/// Integration tests for test case TC-TOE-06.
+/// Integration tests for test case TC-TOE-06 and TC-TOE-07.
 /// </summary>
 [TestClass]
 public class AccessRequestIntegrationTest
 {
+    // Texts shown to the user, so they stay in Dutch.
+    private const string AlreadyHasAccessMessage = "Je hebt al toegang tot dit dossier.";
+
     [TestMethod]
     [TestProperty("TOE-02", "AC1")]
     public async Task TC_TOE_06_SpecialistRequestsAccess_PatientSeesRequest()
@@ -31,5 +34,36 @@ public class AccessRequestIntegrationTest
         var sent = await AccessRequestTestHelpers.GetSentAsync(specialist, patient);
         Assert.AreEqual("Pending", sent.Status);
         Assert.IsFalse(sent.HasAccess, "Asking alone should not give access.");
+    }
+
+    [TestMethod]
+    [TestProperty("TOE-02", "AC2")]
+    public async Task TC_TOE_07_PatientApproves_SpecialistHasAccess()
+    {
+        // Arrange
+        using var specialist = await AppointmentTestHelpers.LoggedInSpecialistAsync();
+        using var otherSpecialist = await AppointmentTestHelpers.LoggedInSpecialistAsync();
+        using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
+        var requestId = await AccessRequestTestHelpers.PlaceRequestAsync(specialist, patient);
+
+        // Act
+        var response = await AccessRequestTestHelpers.ApproveAsync(patient, requestId);
+
+        // Assert: the specialist has access and the request is no longer open
+        Assert.AreEqual(HttpStatusCode.NoContent, response.StatusCode, "Approving should succeed (204).");
+
+        var sent = await AccessRequestTestHelpers.GetSentAsync(specialist, patient);
+        Assert.AreEqual("Approved", sent.Status);
+        Assert.IsTrue(sent.HasAccess, "The specialist should have access.");
+        Assert.HasCount(0, await AccessRequestTestHelpers.GetReceivedAsync(patient), "The request should no longer be open.");
+
+        // Asking again is not needed
+        var again = await AccessRequestTestHelpers.RequestAccessAsync(specialist.Client, patient.Bsn);
+        Assert.AreEqual(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.AreEqual(AlreadyHasAccessMessage, await AppointmentTestHelpers.ReadErrorMessageAsync(again));
+
+        // Only this specialist got access, another one still has to ask
+        var other = await AccessRequestTestHelpers.RequestAccessAsync(otherSpecialist.Client, patient.Bsn);
+        Assert.AreEqual(HttpStatusCode.Created, other.StatusCode, "Another specialist should not have access yet.");
     }
 }
