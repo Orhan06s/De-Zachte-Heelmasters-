@@ -5,7 +5,7 @@ namespace DeZachteHeelmeestersTests.Access;
 
 /// <summary>
 /// TOE-02: a specialist asks access to a medical record and the patient answers.
-/// Integration tests for test case TC-TOE-06 and TC-TOE-07.
+/// Integration tests for test case TC-TOE-06, TC-TOE-07 and TC-TOE-08.
 /// </summary>
 [TestClass]
 public class AccessRequestIntegrationTest
@@ -65,5 +65,26 @@ public class AccessRequestIntegrationTest
         // Only this specialist got access, another one still has to ask
         var other = await AccessRequestTestHelpers.RequestAccessAsync(otherSpecialist.Client, patient.Bsn);
         Assert.AreEqual(HttpStatusCode.Created, other.StatusCode, "Another specialist should not have access yet.");
+    }
+
+    [TestMethod]
+    [TestProperty("TOE-02", "AC3")]
+    public async Task TC_TOE_08_PatientDenies_SpecialistHasNoAccess()
+    {
+        // Arrange
+        using var specialist = await AppointmentTestHelpers.LoggedInSpecialistAsync();
+        using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
+        var requestId = await AccessRequestTestHelpers.PlaceRequestAsync(specialist, patient);
+
+        // Act
+        var response = await AccessRequestTestHelpers.DenyAsync(patient, requestId);
+
+        // Assert: the specialist sees the answer and has no access
+        Assert.AreEqual(HttpStatusCode.NoContent, response.StatusCode, "Denying should succeed (204).");
+
+        var sent = await AccessRequestTestHelpers.GetSentAsync(specialist, patient);
+        Assert.AreEqual("Denied", sent.Status);
+        Assert.IsFalse(sent.HasAccess, "The specialist should not have access.");
+        Assert.HasCount(0, await AccessRequestTestHelpers.GetReceivedAsync(patient), "The request should no longer be open.");
     }
 }
