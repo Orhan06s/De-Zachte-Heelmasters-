@@ -146,16 +146,24 @@ export const useAppointmentStore = defineStore('appointments', () => {
   // gets the message and the referrals stay on the screen (same way as the medical record).
   async function openReferralAttachment(attachmentId) {
     error.value = null
+    // Safari only opens a new tab right at the click. So open the empty tab first,
+    // before waiting for the file, and put the file in it when it is loaded.
+    const tab = window.open('', '_blank')
     try {
       const response = await api.get(`/api/appointments/referrals/attachments/${attachmentId}`, {
         responseType: 'blob',
       })
       const url = URL.createObjectURL(response.data)
-      window.open(url, '_blank')
+      if (tab) {
+        tab.location.href = url
+      } else {
+        window.open(url, '_blank')
+      }
       // The tab has the file, after a minute the browser may forget it
       setTimeout(() => URL.revokeObjectURL(url), 60000)
       return true
     } catch (e) {
+      tab?.close()
       error.value = await attachmentErrorMessage(e)
       return false
     }

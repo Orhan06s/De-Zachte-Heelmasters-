@@ -169,8 +169,11 @@ describe('book', () => {
 })
 // VWZ-01 AC2: the patient opens the attachment the huisarts added to the referral
 describe('openReferralAttachment', () => {
+  let tab
+
   beforeEach(() => {
-    vi.stubGlobal('open', vi.fn())
+    tab = { location: { href: '' }, close: vi.fn() }
+    vi.stubGlobal('open', vi.fn(() => tab))
     URL.createObjectURL = vi.fn(() => 'blob:verwijzing')
     URL.revokeObjectURL = vi.fn()
   })
@@ -187,8 +190,18 @@ describe('openReferralAttachment', () => {
       responseType: 'blob',
     })
     expect(URL.createObjectURL).toHaveBeenCalledWith(file)
-    expect(window.open).toHaveBeenCalledWith('blob:verwijzing', '_blank')
+    expect(tab.location.href).toBe('blob:verwijzing')
     expect(opened).toBe(true)
+  })
+
+  // TC-VWZ-02: Safari only opens a tab right at the click, so the tab opens before the file is loaded
+  it('opens the tab before the file is loaded', () => {
+    api.get.mockReturnValue(new Promise(() => {}))
+    const store = useAppointmentStore()
+
+    store.openReferralAttachment(7)
+
+    expect(window.open).toHaveBeenCalledWith('', '_blank')
   })
 
   // TC-VWZ-02: no access gives the message, no file, and the referrals stay on the screen
@@ -203,7 +216,8 @@ describe('openReferralAttachment', () => {
     const opened = await store.openReferralAttachment(99)
 
     expect(opened).toBe(false)
-    expect(window.open).not.toHaveBeenCalled()
+    expect(tab.close).toHaveBeenCalled()
+    expect(tab.location.href).toBe('')
     expect(store.error).toBe('Je hebt geen toegang tot deze bijlage.')
     expect(store.referrals).toEqual([referral])
   })
