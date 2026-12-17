@@ -1,0 +1,32 @@
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap');
+
+/* Colours and font of the whole application, loaded in main.js */
+:root {
+  --primary: #0b5f8a;
+  --primary-dark: #084a6b;
+  --text: #14222e;
+  --muted: #4a5a68;
+  --soft: #e3edf3;
+  --background: #f3f7fa;
+  --surface: #ffffff;
+
+  /* Red and green only for messages, never as the colour of a button or title */
+  --error: #b91c1c;
+  --error-dark: #991b1b;
+  --error-background: #fef2f2;
+  --success: #166534;
+  --success-background: #f0fdf4;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--background);
+}
+
+:is(a, button, input):focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}

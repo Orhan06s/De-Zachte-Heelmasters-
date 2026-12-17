@@ -20,4 +20,14 @@ export default defineConfig({
     outDir: '../../backend/De-zachte-heelmeester/De-zachte-heelmeester/wwwroot',
     emptyOutDir: true,
   },
+
+    server: {
+    proxy: {
+      '/api': {
+        target: 'https://localhost:7215',
+        changeOrigin: true,
+        secure: false,
+      },
+    },
+  },
 })
