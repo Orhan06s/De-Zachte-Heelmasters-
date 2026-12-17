@@ -1,16 +1,23 @@
 <script setup>
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import { useAuthStore } from '@/stores/auth.js'
 import { navigationLinksFor } from '@/utils/navigationLinks.js'
 
 const route = useRoute()
+const router = useRouter()
 const auth = useAuthStore()
 
 // Pages without roles are for everyone, like logging in. They have no navigation.
 // LOG-05: with more roles there is also a link to switch the role.
 const links = computed(() => (route.meta.roles ? navigationLinksFor(auth.roles, auth.availableRoles) : []))
+
+// After logging out the user goes to the login page
+async function handleLogout() {
+  await auth.logout()
+  router.push({ name: 'login' })
+}
 </script>
 
 <template>
@@ -28,12 +35,12 @@ const links = computed(() => (route.meta.roles ? navigationLinksFor(auth.roles, 
         </RouterLink>
       </nav>
 
-      <!-- Only the appearance, these buttons do nothing yet -->
+      <!-- The bell does nothing yet -->
       <div class="actions">
         <button type="button" class="action bell" aria-label="Meldingen">
           <AppIcon name="bell" :size="22" />
         </button>
-        <button type="button" class="action">
+        <button type="button" class="action" @click="handleLogout">
           <AppIcon name="log-out" :size="20" />
           Uitloggen
         </button>

@@ -92,3 +92,30 @@ describe('login', () => {
     expect(auth.roles).toEqual([])
   })
 })
+
+// The user logs out with the button in the navigation
+describe('logout', () => {
+  it('logs out at the backend and forgets the roles', async () => {
+    api.post.mockResolvedValue({ status: 204 })
+    const auth = useAuthStore()
+    auth.roles = ['Patient']
+    auth.availableRoles = ['Patient']
+
+    await auth.logout()
+
+    expect(api.post).toHaveBeenCalledWith('/api/auth/logout')
+    expect(auth.roles).toEqual([])
+    expect(auth.availableRoles).toEqual([])
+  })
+
+  it('also forgets the roles when the server cannot be reached', async () => {
+    api.post.mockRejectedValue(new Error('Network Error'))
+    const auth = useAuthStore()
+    auth.roles = ['Patient']
+
+    await auth.logout()
+
+    expect(auth.roles).toEqual([])
+    expect(auth.availableRoles).toEqual([])
+  })
+})
