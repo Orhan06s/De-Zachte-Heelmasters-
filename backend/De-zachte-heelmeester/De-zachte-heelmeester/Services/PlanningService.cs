@@ -33,7 +33,8 @@ public class PlanningService : IPlanningService
                 Format(a.TimeSlot.EndTime),
                 $"{a.Patient.FirstName} {a.Patient.LastName}".Trim(),
                 a.Referral.CareCode,
-                a.Referral.CareTreatment.Description))
+                a.Referral.CareTreatment.Description,
+                a.PatientBSN))
             .ToList();
 
         return new PlanningResult(true, items);
