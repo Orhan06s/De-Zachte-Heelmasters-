@@ -53,4 +53,14 @@ public class AccessRequestRepository : IAccessRequestRepository
             .OrderByDescending(r => r.AccessRequestId)
             .ToListAsync();
     }
+
+    public async Task<AccessRequest?> GetByIdAsync(int accessRequestId)
+    {
+        return await _context.AccessRequests.FirstOrDefaultAsync(r => r.AccessRequestId == accessRequestId);
+    }
+
+    public async Task SaveChangesAsync()
+    {
+        await _context.SaveChangesAsync();
+    }
 }

@@ -8,4 +8,6 @@ public interface IAccessRequestRepository
     Task<bool> HasRequestWithStatusAsync(string patientBsn, string userId, AccessRequestStatus status);
     Task<List<ReceivedAccessRequestResponse>> GetOpenRequestsAsync(string patientBsn);
     Task<List<AccessRequest>> GetSentRequestsAsync(string userId);
+    Task<AccessRequest?> GetByIdAsync(int accessRequestId);
+    Task SaveChangesAsync();
 }

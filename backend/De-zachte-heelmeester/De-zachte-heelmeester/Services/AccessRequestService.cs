@@ -11,15 +11,18 @@ public class AccessRequestService : IAccessRequestService
     private readonly IAccessRequestRepository _accessRequestRepository;
     private readonly IPatientRepository _patientRepository;
     private readonly IPatientAccessRepository _patientAccessRepository;
+    private readonly IEmployeeRepository _employeeRepository;
 
     public AccessRequestService(
         IAccessRequestRepository accessRequestRepository,
         IPatientRepository patientRepository,
-        IPatientAccessRepository patientAccessRepository)
+        IPatientAccessRepository patientAccessRepository,
+        IEmployeeRepository employeeRepository)
     {
         _accessRequestRepository = accessRequestRepository;
         _patientRepository = patientRepository;
         _patientAccessRepository = patientAccessRepository;
+        _employeeRepository = employeeRepository;
     }
 
     /// <summary>
@@ -78,5 +81,43 @@ public class AccessRequestService : IAccessRequestService
         return patient == null
             ? new List<ReceivedAccessRequestResponse>()
             : await _accessRequestRepository.GetOpenRequestsAsync(patient.BSN);
+    }
+
+    /// <summary>
+    /// AC2 and AC3: the patient approves or denies a request. Only his own requests, and only once.
+    /// The request of another patient gives RequestNotFound, so nobody can find out which ids exist.
+    /// Approving puts the specialist on the access list of the patient (TOE-01).
+    /// </summary>
+    public async Task<AccessRequestResult> AnswerAsync(int accessRequestId, string patientUserId, bool approve)
+    {
+        var patient = await _patientRepository.GetByUserIdAsync(patientUserId);
+        var request = await _accessRequestRepository.GetByIdAsync(accessRequestId);
+        if (patient == null || request == null || request.PatientBSN != patient.BSN)
+        {
+            return AccessRequestResult.RequestNotFound;
+        }
+
+        if (request.Status != AccessRequestStatus.Pending)
+        {
+            return AccessRequestResult.AlreadyAnswered;
+        }
+
+        if (approve)
+        {
+            // An account without employee details cannot be on the list of TOE-01
+            var employee = await _employeeRepository.GetByUserIdAsync(request.RequestedByUserId);
+            if (employee == null)
+            {
+                return AccessRequestResult.RequestNotFound;
+            }
+
+            // First the access, then the status. Granting twice does nothing, so the patient can try again if saving fails
+            await _patientAccessRepository.GrantAsync(patient.BSN, employee.EmployeeId);
+        }
+
+        request.Status = approve ? AccessRequestStatus.Approved : AccessRequestStatus.Denied;
+        request.AnsweredAt = DateTime.UtcNow;
+        await _accessRequestRepository.SaveChangesAsync();
+        return AccessRequestResult.Done;
     }
 }
