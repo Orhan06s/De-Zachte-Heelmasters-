@@ -1,17 +1,21 @@
 <script setup>
 import { ref, watch, onMounted } from 'vue'
 import { usePlanningStore } from '@/stores/planning.js'
+import { useAccessRequestStore } from '@/stores/accessRequests.js'
 import ErrorSummary from '@/components/ErrorSummary.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import AccessRequestButton from '@/components/access/AccessRequestButton.vue'
 import { toIsoDate, addDays, formatDay } from '@/utils/appointmentSlots.js'
 
 const store = usePlanningStore()
+const accessRequests = useAccessRequestStore()
 const today = toIsoDate(new Date())
 
 // The planning opens on today, the specialist can choose another day (AFS-03 AC2 and AC3)
 const date = ref(today)
 
 onMounted(loadDay)
+onMounted(accessRequests.fetchSent) // TOE-02: for which patients he asked access
 
 // A new day in the date field or with the buttons loads the planning of that day
 watch(date, loadDay)
@@ -47,6 +51,7 @@ function goToDay(days) {
       </section>
 
       <ErrorSummary :message="store.error" />
+      <ErrorSummary :message="accessRequests.error" />
 
       <p v-if="store.loading">Bezig met laden...</p>
 
@@ -64,6 +69,10 @@ function goToDay(days) {
             <span class="time">{{ appointment.startTime }} - {{ appointment.endTime }}</span>
             <span class="patient">{{ appointment.patientName }}</span>
             <span class="app-chip">{{ appointment.careCode }} {{ appointment.description }}</span>
+            <AccessRequestButton
+              :patient-bsn="appointment.patientBsn"
+              :patient-name="appointment.patientName"
+            />
           </li>
         </ul>
       </section>
