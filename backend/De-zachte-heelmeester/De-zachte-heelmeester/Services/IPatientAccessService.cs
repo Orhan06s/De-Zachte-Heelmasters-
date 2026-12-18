@@ -2,8 +2,6 @@ using De_zachte_heelmeester.Models;
 
 namespace De_zachte_heelmeester.Services;
 
-public enum AccessResult { Success, PatientNotFound, InvalidSpecialist }
-
 public interface IPatientAccessService
 {
     Task<List<PatientAccessResponse>?> ListAsync(string patientUserId);

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using De_zachte_heelmeester.Data;
 using De_zachte_heelmeester.Models;
 using DeZachteHeelmeestersTests.Appointments;
+using DeZachteHeelmeestersTests.MedicalRecord;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,7 +23,7 @@ public class PatientAccessIntegrationTest
     private static async Task<PatientAccessResponse[]> List(HttpClient client) =>
         (await client.GetFromJsonAsync<PatientAccessResponse[]>(Url))!;
 
-    [TestMethod, TestProperty("TOE-01", "AC1")]
+    [TestMethod, TestProperty("TC_TOE_01_AC1")]
     public async Task Grant_AddsSpecialistAndAllowsAccess()
     {
         using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
@@ -33,23 +34,31 @@ public class PatientAccessIntegrationTest
         Assert.AreEqual(HttpStatusCode.OK, (await specialist.Client.GetAsync(Permission(await PatientId(patient)) + "/record")).StatusCode);
     }
 
-    [TestMethod, TestProperty("TOE-01", "AC2")]
+    [TestMethod, TestProperty("TC_TOE_01_AC2")]
     public async Task Revoke_RemovesSpecialistAndDeniesAccess()
     {
         using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
         using var specialist = await AppointmentTestHelpers.LoggedInSpecialistAsync();
+        var author = await MedicalRecordTestHelpers.CreateAuthorAsync("Huisarts", "Test Huisarts");
+        var entryId = await MedicalRecordTestHelpers.AddEntryAsync(patient.Bsn, author, DateTime.UtcNow, "Testuitslag");
+        byte[] data = System.Text.Encoding.ASCII.GetBytes("%PDF-1.4\n%%EOF");
+        var attachmentId = await MedicalRecordTestHelpers.AddAttachmentAsync(entryId, "Uitslag.pdf", "application/pdf", data);
+        var attachmentUrl = Permission(await PatientId(patient)) + $"/record/attachments/{attachmentId}";
         var url = $"{Url}/{specialist.EmployeeId}";
         Assert.AreEqual(HttpStatusCode.NoContent, (await patient.Client.PostAsync(url, null)).StatusCode);
         Assert.AreEqual(HttpStatusCode.NoContent, (await specialist.Client.GetAsync(Permission(await PatientId(patient)))).StatusCode);
         Assert.AreEqual(HttpStatusCode.OK, (await specialist.Client.GetAsync(Permission(await PatientId(patient)) + "/record")).StatusCode);
+        using var attachment = await specialist.Client.GetAsync(attachmentUrl);
+        Assert.AreEqual(HttpStatusCode.OK, attachment.StatusCode);
+        CollectionAssert.AreEqual(data, await attachment.Content.ReadAsByteArrayAsync());
         Assert.AreEqual(HttpStatusCode.NoContent, (await patient.Client.DeleteAsync(url)).StatusCode);
         Assert.AreEqual(0, (await List(patient.Client)).Length);
         Assert.AreEqual(HttpStatusCode.Forbidden, (await specialist.Client.GetAsync(Permission(await PatientId(patient)))).StatusCode);
         Assert.AreEqual(HttpStatusCode.Forbidden, (await specialist.Client.GetAsync(Permission(await PatientId(patient)) + "/record")).StatusCode);
-        Assert.AreEqual(HttpStatusCode.Forbidden, (await specialist.Client.GetAsync(Permission(await PatientId(patient)) + "/record/attachments/1")).StatusCode);
+        Assert.AreEqual(HttpStatusCode.Forbidden, (await specialist.Client.GetAsync(attachmentUrl)).StatusCode);
     }
 
-    [TestMethod, TestProperty("TOE-01", "AC3")]
+    [TestMethod, TestProperty("TC_TOE_01_AC3")]
     public async Task Grant_EmployeeWithoutSpecialistRole_IsRejected()
     {
         using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
