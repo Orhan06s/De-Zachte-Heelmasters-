@@ -18,6 +18,8 @@ public class AccessRequestsController : ControllerBase
     private const string PatientNotFoundMessage = "Deze patiënt is niet gevonden.";
     private const string AlreadyRequestedMessage = "Je hebt al toegang aangevraagd. De patiënt heeft nog niet geantwoord.";
     private const string AlreadyHasAccessMessage = "Je hebt al toegang tot dit dossier.";
+    private const string RequestNotFoundMessage = "Deze aanvraag is niet gevonden.";
+    private const string AlreadyAnsweredMessage = "Je hebt deze aanvraag al beantwoord.";
 
     private readonly IAccessRequestService _accessRequestService;
 
@@ -102,5 +104,58 @@ public class AccessRequestsController : ControllerBase
         }
 
         return Ok(await _accessRequestService.GetReceivedAsync(userId));
+    }
+
+    /// <summary>
+    /// The logged-in patient approves a request. The specialist has access from now on.
+    /// </summary>
+    /// <response code="204">The specialist has access.</response>
+    /// <response code="401">The user is not logged in.</response>
+    /// <response code="403">The user does not have the role Patient.</response>
+    /// <response code="404">This request does not exist, or it belongs to another patient.</response>
+    /// <response code="409">The patient has already answered this request.</response>
+    [HttpPost("{id:int}/approve")]
+    [Authorize(Roles = "Patient")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> Approve(int id) => AnswerAsync(id, approve: true);
+
+    /// <summary>
+    /// The logged-in patient denies a request. The specialist does not get access.
+    /// </summary>
+    /// <response code="204">The request is denied.</response>
+    /// <response code="401">The user is not logged in.</response>
+    /// <response code="403">The user does not have the role Patient.</response>
+    /// <response code="404">This request does not exist, or it belongs to another patient.</response>
+    /// <response code="409">The patient has already answered this request.</response>
+    [HttpPost("{id:int}/deny")]
+    [Authorize(Roles = "Patient")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> Deny(int id) => AnswerAsync(id, approve: false);
+
+    // Approving and denying only differ in the answer
+    private async Task<IActionResult> AnswerAsync(int id, bool approve)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _accessRequestService.AnswerAsync(id, userId, approve);
+        return result switch
+        {
+            AccessRequestResult.Done => NoContent(),
+            AccessRequestResult.RequestNotFound => NotFound(new { message = RequestNotFoundMessage }),
+            AccessRequestResult.AlreadyAnswered => Conflict(new { message = AlreadyAnsweredMessage }),
+            _ => throw new InvalidOperationException($"Unknown access request result: {result}")
+        };
     }
 }
