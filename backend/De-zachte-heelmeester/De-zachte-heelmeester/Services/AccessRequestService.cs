@@ -86,7 +86,7 @@ public class AccessRequestService : IAccessRequestService
     /// <summary>
     /// AC2 and AC3: the patient approves or denies a request. Only his own requests, and only once.
     /// The request of another patient gives RequestNotFound, so nobody can find out which ids exist.
-    /// Approving puts the specialist on the access list of the patient (TOE-01).
+    /// Approving puts the specialist on the access list of the patient (TOE-01), denying takes him off it.
     /// </summary>
     public async Task<AccessRequestResult> AnswerAsync(int accessRequestId, string patientUserId, bool approve)
     {
@@ -102,17 +102,22 @@ public class AccessRequestService : IAccessRequestService
             return AccessRequestResult.AlreadyAnswered;
         }
 
+        // An account without employee details cannot be on the list of TOE-01
+        var employee = await _employeeRepository.GetByUserIdAsync(request.RequestedByUserId);
+        if (employee == null)
+        {
+            return AccessRequestResult.RequestNotFound;
+        }
+
+        // First the access, then the status. Doing this twice changes nothing, so the patient can try again if saving fails
         if (approve)
         {
-            // An account without employee details cannot be on the list of TOE-01
-            var employee = await _employeeRepository.GetByUserIdAsync(request.RequestedByUserId);
-            if (employee == null)
-            {
-                return AccessRequestResult.RequestNotFound;
-            }
-
-            // First the access, then the status. Granting twice does nothing, so the patient can try again if saving fails
             await _patientAccessRepository.GrantAsync(patient.BSN, employee.EmployeeId);
+        }
+        else
+        {
+            // AC3: the patient may have given access on his own list (TOE-01) while the request was still open
+            await _patientAccessRepository.RevokeAsync(patient.BSN, employee.EmployeeId);
         }
 
         request.Status = approve ? AccessRequestStatus.Approved : AccessRequestStatus.Denied;

@@ -5,8 +5,8 @@ import { formatMoment } from '@/utils/medicalRecord.js'
 import ErrorSummary from '@/components/ErrorSummary.vue'
 
 // TOE-02: the open requests for access to the medical record of the logged-in patient
-// The page that uses it loads the list of specialists with access again after approving (TOE-01)
-const emit = defineEmits(['approved'])
+// The page that uses it loads the list of specialists with access again after an answer (TOE-01)
+const emit = defineEmits(['answered'])
 
 const store = useAccessRequestStore()
 const result = ref('')
@@ -20,9 +20,7 @@ async function answer(request, approve) {
     result.value = approve
       ? `${request.requestedByName} heeft nu toegang tot je dossier.`
       : `Je hebt de aanvraag van ${request.requestedByName} geweigerd.`
-    if (approve) {
-      emit('approved')
-    }
+    emit('answered')
   }
 }
 </script>

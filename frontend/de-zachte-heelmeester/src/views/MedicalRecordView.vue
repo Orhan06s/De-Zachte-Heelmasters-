@@ -27,8 +27,8 @@ async function openAttachment(attachmentId) {
     <div class="app-page">
       <h1>Medisch dossier</h1>
 
-      <!-- TOE-02: who asks access to this record. After approving, the list of TOE-01 is loaded again -->
-      <ReceivedAccessRequests @approved="patientAccess.load" />
+      <!-- TOE-02: who asks access to this record. After an answer, the list of TOE-01 is loaded again -->
+      <ReceivedAccessRequests @answered="patientAccess.load" />
 
       <PatientAccessPanel />
 

@@ -5,7 +5,7 @@ namespace DeZachteHeelmeestersTests.Access;
 
 /// <summary>
 /// TOE-02: a specialist asks access to a medical record and the patient answers.
-/// Integration tests for test cases TC-TOE-06 to TC-TOE-08 and TC-TOE-14 to TC-TOE-19.
+/// Integration tests for test cases TC-TOE-06 to TC-TOE-08 and TC-TOE-14 to TC-TOE-20.
 /// </summary>
 [TestClass]
 public class AccessRequestIntegrationTest
@@ -217,5 +217,27 @@ public class AccessRequestIntegrationTest
         // The specialist can ask again
         var again = await AccessRequestTestHelpers.RequestAccessAsync(specialist.Client, patient.Bsn);
         Assert.AreEqual(HttpStatusCode.Created, again.StatusCode, "Asking again should be possible (201).");
+    }
+
+    [TestMethod]
+    [TestProperty("TOE-02", "AC3")]
+    public async Task TC_TOE_20_PatientDeniesAfterGivingAccess_SpecialistHasNoAccess()
+    {
+        // Arrange: the request is still open when the patient gives access on his own list (TOE-01)
+        using var specialist = await AppointmentTestHelpers.LoggedInSpecialistAsync();
+        using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
+        var requestId = await AccessRequestTestHelpers.PlaceRequestAsync(specialist, patient);
+        var granted = await patient.Client.PostAsync($"/api/patient/access/{specialist.EmployeeId}", null);
+        Assert.AreEqual(HttpStatusCode.NoContent, granted.StatusCode, "Giving access should succeed first (204).");
+
+        // Act
+        var response = await AccessRequestTestHelpers.DenyAsync(patient, requestId);
+
+        // Assert: the last answer of the patient counts
+        Assert.AreEqual(HttpStatusCode.NoContent, response.StatusCode, "Denying should succeed (204).");
+
+        var sent = await AccessRequestTestHelpers.GetSentAsync(specialist, patient);
+        Assert.AreEqual("Denied", sent.Status);
+        Assert.IsFalse(sent.HasAccess, "The specialist should not have access after the patient denied.");
     }
 }

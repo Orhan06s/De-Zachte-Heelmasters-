@@ -25,9 +25,9 @@ describe('ReceivedAccessRequests', () => {
   })
 
   it.each([
-    ['TC-TOE-07', 'Goedkeuren', 'approve', 'Test Cardioloog heeft nu toegang tot je dossier.', 1],
-    ['TC-TOE-08', 'Weigeren', 'deny', 'Je hebt de aanvraag van Test Cardioloog geweigerd.', 0],
-  ])('%s %s sends the answer and shows a message', async (_, label, action, message, approved) => {
+    ['TC-TOE-07', 'Goedkeuren', 'approve', 'Test Cardioloog heeft nu toegang tot je dossier.'],
+    ['TC-TOE-08', 'Weigeren', 'deny', 'Je hebt de aanvraag van Test Cardioloog geweigerd.'],
+  ])('%s %s sends the answer and shows a message', async (_, label, action, message) => {
     api.get.mockResolvedValueOnce({ data: [received] }).mockResolvedValueOnce({ data: [] })
     api.post.mockResolvedValue({ status: 204 })
     const list = mount(ReceivedAccessRequests, { global: { plugins: [createPinia()] } })
@@ -42,7 +42,7 @@ describe('ReceivedAccessRequests', () => {
 
     expect(api.post).toHaveBeenCalledWith(`/api/access-requests/7/${action}`)
     expect(list.get('[role="status"]').text()).toBe(message)
-    // Only after approving the page has to load the list of TOE-01 again
-    expect(list.emitted('approved') ?? []).toHaveLength(approved)
+    // The page has to load the list of TOE-01 again
+    expect(list.emitted('answered')).toHaveLength(1)
   })
 })
