@@ -46,7 +46,7 @@ async function answer(request, approve) {
           </button>
           <button
             type="button"
-            class="app-button deny"
+            class="app-button secondary"
             :disabled="store.loading"
             @click="answer(request, false)"
           >
@@ -81,15 +81,5 @@ h2 {
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 0.75rem;
-}
-
-.deny {
-  border: 2px solid var(--primary);
-  background: var(--surface);
-  color: var(--primary);
-}
-
-.deny:hover {
-  color: #ffffff;
 }
 </style>
