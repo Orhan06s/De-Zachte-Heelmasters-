@@ -1,12 +1,15 @@
 <script setup>
 import { onMounted } from 'vue'
 import { useMedicalRecordStore } from '@/stores/medicalRecord.js'
+import { usePatientAccessStore } from '@/stores/patientAccess.js'
 import ErrorSummary from '@/components/ErrorSummary.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import PatientAccessPanel from '@/components/PatientAccessPanel.vue'
+import ReceivedAccessRequests from '@/components/access/ReceivedAccessRequests.vue'
 import { formatMoment } from '@/utils/medicalRecord.js'
 
 const store = useMedicalRecordStore()
+const patientAccess = usePatientAccessStore()
 
 onMounted(store.fetchRecord)
 
@@ -23,6 +26,9 @@ async function openAttachment(attachmentId) {
   <main>
     <div class="app-page">
       <h1>Medisch dossier</h1>
+
+      <!-- TOE-02: who asks access to this record. After an answer, the list of TOE-01 is loaded again -->
+      <ReceivedAccessRequests @answered="patientAccess.load" />
 
       <PatientAccessPanel />
 

@@ -23,7 +23,7 @@ async function revoke(id) {
     <ErrorSummary :message="store.error" />
     <p v-if="message" class="app-message success" role="status">{{ message }}</p>
     <p v-if="store.loading" role="status">Bezig met laden...</p>
-    <button v-if="store.error" class="app-button" :disabled="store.loading" @click="store.load()">Opnieuw laden</button>
+    <button v-if="store.error" type="button" class="app-button secondary reload" :disabled="store.loading" @click="store.load()">Opnieuw laden</button>
     <form class="access-form" @submit.prevent="grant">
       <label for="access-specialist">Specialist</label>
       <select id="access-specialist" v-model="selected" :disabled="store.loading">
@@ -37,15 +37,20 @@ async function revoke(id) {
     <ul class="access-list">
       <li v-for="s in store.granted" :key="s.employeeId">
         <span>{{ s.name }} – {{ s.specialization }}</span>
-        <button type="button" class="app-link" :disabled="store.loading" :aria-label="`Toegang intrekken voor ${s.name}`" @click="revoke(s.employeeId)">Toegang intrekken</button>
+        <button type="button" class="app-button secondary" :disabled="store.loading" :aria-label="`Toegang intrekken voor ${s.name}`" @click="revoke(s.employeeId)">Toegang intrekken</button>
       </li>
     </ul>
   </section>
 </template>
+
 <style scoped>
-.access-panel { margin-bottom: 1.5rem; }
+.access-panel { display: grid; gap: 1rem; }
+.access-panel h2, .access-panel h3, .access-panel p { margin: 0; }
+.access-panel h2 { font-size: 1.25rem; }
+.access-panel h3 { margin-top: .5rem; font-size: 1.125rem; }
+.reload { justify-self: start; }
 .access-form { display: grid; gap: .75rem; }
 .access-form select { font: inherit; padding: .6rem; border: 1px solid var(--muted); border-radius: .4rem; }
-.access-list { list-style: none; padding: 0; }
-.access-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; padding: .5rem 0; }
+.access-list { margin: 0; padding: 0; list-style: none; }
+.access-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem 0; }
 </style>

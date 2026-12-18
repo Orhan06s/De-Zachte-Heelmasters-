@@ -29,6 +29,7 @@ namespace De_zachte_heelmeester.Data
         public DbSet<MedicalRecordEntry> MedicalRecordEntries => Set<MedicalRecordEntry>();
         public DbSet<MedicalRecordComment> MedicalRecordComments => Set<MedicalRecordComment>();
         public DbSet<MedicalRecordAttachment> MedicalRecordAttachments => Set<MedicalRecordAttachment>();
+        public DbSet<AccessRequest> AccessRequests => Set<AccessRequest>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -174,6 +175,32 @@ namespace De_zachte_heelmeester.Data
                     ([MedicalRecordEntryId] IS NOT NULL AND [MedicalRecordCommentId] IS NULL)
                     OR ([MedicalRecordEntryId] IS NULL AND [MedicalRecordCommentId] IS NOT NULL)
                     """));
+
+            // Patient - AccessRequest (1 to many)
+            builder.Entity<AccessRequest>()
+                .HasOne(r => r.Patient)
+                .WithMany()
+                .HasForeignKey(r => r.PatientBSN)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // User - AccessRequest (who asked for access, 1 to many)
+            builder.Entity<AccessRequest>()
+                .HasOne(r => r.RequestedBy)
+                .WithMany()
+                .HasForeignKey(r => r.RequestedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // AccessRequestStatus stored as string
+            builder.Entity<AccessRequest>()
+                .Property(r => r.Status)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            // At most one open request per patient and specialist, also with two clicks at the same time
+            builder.Entity<AccessRequest>()
+                .HasIndex(r => new { r.PatientBSN, r.RequestedByUserId })
+                .IsUnique()
+                .HasFilter("[Status] = 'Pending'");
 
             // List of care treatments from the case, filled by the migration
             builder.Entity<CareTreatment>()
