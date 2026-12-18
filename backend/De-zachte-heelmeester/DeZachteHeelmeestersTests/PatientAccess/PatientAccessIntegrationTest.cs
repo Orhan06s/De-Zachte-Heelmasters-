@@ -23,7 +23,9 @@ public class PatientAccessIntegrationTest
     private static async Task<PatientAccessResponse[]> List(HttpClient client) =>
         (await client.GetFromJsonAsync<PatientAccessResponse[]>(Url))!;
 
-    [TestMethod, TestProperty("TC_TOE_01_AC1")]
+    [TestMethod]
+    [TestProperty("TOE-01", "AC1")]
+    [TestProperty("TestID", "TC-TOE-12")]
     public async Task Grant_AddsSpecialistAndAllowsAccess()
     {
         using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
@@ -34,7 +36,9 @@ public class PatientAccessIntegrationTest
         Assert.AreEqual(HttpStatusCode.OK, (await specialist.Client.GetAsync(Permission(await PatientId(patient)) + "/record")).StatusCode);
     }
 
-    [TestMethod, TestProperty("TC_TOE_01_AC2")]
+    [TestMethod]
+    [TestProperty("TOE-01", "AC2")]
+    [TestProperty("TestID", "TC-TOE-13")]
     public async Task Revoke_RemovesSpecialistAndDeniesAccess()
     {
         using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
@@ -58,7 +62,9 @@ public class PatientAccessIntegrationTest
         Assert.AreEqual(HttpStatusCode.Forbidden, (await specialist.Client.GetAsync(attachmentUrl)).StatusCode);
     }
 
-    [TestMethod, TestProperty("TC_TOE_01_AC3")]
+    [TestMethod]
+    [TestProperty("TOE-01", "AC3")]
+    [TestProperty("TestID", "TC-TOE-03")]
     public async Task Grant_EmployeeWithoutSpecialistRole_IsRejected()
     {
         using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
