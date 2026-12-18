@@ -111,6 +111,7 @@ namespace De_zachte_heelmeester
             builder.Services.AddScoped<IPatientAccessService, PatientAccessService>();
             builder.Services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();
             builder.Services.AddScoped<IMedicalRecordService, MedicalRecordService>();
+            builder.Services.AddScoped<IAccessRequestRepository, AccessRequestRepository>();
 
             builder.Services.AddCors(options =>
             {
