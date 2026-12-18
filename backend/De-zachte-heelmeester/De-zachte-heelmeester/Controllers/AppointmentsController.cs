@@ -24,6 +24,8 @@ public class AppointmentsController : ControllerBase
     private const string SpecialistNotFoundMessage = "Deze specialist voert deze behandeling niet uit.";
     private const string AlreadyStartedMessage = "Deze afspraak is al begonnen of voorbij.";
     private const string AppointmentNotFoundMessage = "Deze afspraak bestaat niet.";
+    private const string NoAttachmentAccessMessage = "Je hebt geen toegang tot deze bijlage.";
+    private const string NoPatientMessage = "Bij dit account zijn geen gegevens van een patiënt gevonden.";
 
     private readonly IAppointmentService _appointmentService;
     private readonly IAppointmentChangeService _appointmentChangeService;
@@ -53,6 +55,36 @@ public class AppointmentsController : ControllerBase
         }
 
         return Ok(await _appointmentService.GetReferralsAsync(userId));
+    }
+
+    /// <summary>
+    /// Returns one attachment of a referral of the logged-in patient, as the file itself (VWZ-01 AC2).
+    /// </summary>
+    /// <response code="200">The file.</response>
+    /// <response code="401">The user is not logged in.</response>
+    /// <response code="403">The user does not have the role Patient, or the attachment is not in one of his own referrals.</response>
+    /// <response code="404">The user has the role Patient, but no patient details.</response>
+    [HttpGet("referrals/attachments/{attachmentId:int}")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetReferralAttachment(int attachmentId)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _appointmentService.GetReferralAttachmentAsync(userId, attachmentId);
+        return result.Status switch
+        {
+            AttachmentStatus.Found => File(result.Attachment!.Data, result.Attachment.ContentType),
+            AttachmentStatus.PatientNotFound => NotFound(new { message = NoPatientMessage }),
+            AttachmentStatus.NoAccess => StatusCode(StatusCodes.Status403Forbidden, new { message = NoAttachmentAccessMessage }),
+            _ => throw new InvalidOperationException($"Unknown attachment status: {result.Status}")
+        };
     }
 
     /// <summary>

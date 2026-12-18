@@ -1068,6 +1068,15 @@ namespace De_zachte_heelmeester.Migrations
                         });
                 });
 
+            modelBuilder.Entity("De_zachte_heelmeester.Models.PatientAccess", b =>
+                {
+                    b.Property<string>("PatientBSN").HasColumnType("nvarchar(9)");
+                    b.Property<int>("EmployeeId").HasColumnType("int");
+                    b.HasKey("PatientBSN", "EmployeeId");
+                    b.HasIndex("EmployeeId");
+                    b.ToTable("PatientAccesses");
+                });
+
             modelBuilder.Entity("De_zachte_heelmeester.Models.Referral", b =>
                 {
                     b.Property<int>("ReferralId")
@@ -1542,6 +1551,16 @@ namespace De_zachte_heelmeester.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.PatientAccess", b =>
+                {
+                    b.HasOne("De_zachte_heelmeester.Models.Employee", "Employee")
+                        .WithMany().HasForeignKey("EmployeeId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("De_zachte_heelmeester.Models.Patient", "Patient")
+                        .WithMany().HasForeignKey("PatientBSN").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.Navigation("Employee");
+                    b.Navigation("Patient");
                 });
 
             modelBuilder.Entity("De_zachte_heelmeester.Models.Referral", b =>

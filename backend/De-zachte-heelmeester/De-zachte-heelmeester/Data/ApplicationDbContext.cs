@@ -13,6 +13,8 @@ namespace De_zachte_heelmeester.Data
         {
         }
 
+        public DbSet<PatientAccess> PatientAccesses => Set<PatientAccess>();
+
         // DbSets
         public DbSet<Patient> Patients => Set<Patient>();
         public DbSet<Employee> Employees => Set<Employee>();
@@ -32,6 +34,11 @@ namespace De_zachte_heelmeester.Data
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+            builder.Entity<PatientAccess>().HasKey(a => new { a.PatientBSN, a.EmployeeId });
+            builder.Entity<PatientAccess>().HasOne(a => a.Patient).WithMany()
+                .HasForeignKey(a => a.PatientBSN).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<PatientAccess>().HasOne(a => a.Employee).WithMany()
+                .HasForeignKey(a => a.EmployeeId).OnDelete(DeleteBehavior.Restrict);
 
             // Patient - ApplicationUser (1 to 0..1)
             builder.Entity<Patient>()

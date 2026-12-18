@@ -17,9 +17,12 @@ public class TestEnvironment
 {
     private const string TestDatabaseName = "De zachte heelmasters - Test";
 
-    private const string TestConnectionString =
-        "Server=(localdb)\\MSSQLLocalDB;Database=" + TestDatabaseName + ";Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True";
-
+    // Another SQL Server can be set with TEST_DB_CONNECTION, for example Docker on a Mac.
+    // Without it the tests use LocalDB.
+    private static readonly string TestConnectionString =
+        Environment.GetEnvironmentVariable("TEST_DB_CONNECTION")
+        ?? "Server=(localdb)\\MSSQLLocalDB;Database=" + TestDatabaseName + ";Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True";
+    
     public static WebApplicationFactory<Program> Api { get; private set; } = null!;
 
     [AssemblyInitialize]

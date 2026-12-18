@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/services/api.js'
 import { errorMessage } from '@/utils/errorMessage.js'
+import { attachmentErrorMessage } from '@/utils/medicalRecord.js'
 
 const REFERRAL_NEEDED = 'Je hebt eerst een doorverwijzing van je huisarts nodig.'
 
@@ -141,8 +142,36 @@ export const useAppointmentStore = defineStore('appointments', () => {
     }
   }
 
+  // VWZ-01 AC2: opens the attachment of the referral in a new tab. Without access the patient
+  // gets the message and the referrals stay on the screen (same way as the medical record).
+  async function openReferralAttachment(attachmentId) {
+    error.value = null
+    // Safari only opens a new tab right at the click. So open the empty tab first,
+    // before waiting for the file, and put the file in it when it is loaded.
+    const tab = window.open('', '_blank')
+    try {
+      const response = await api.get(`/api/appointments/referrals/attachments/${attachmentId}`, {
+        responseType: 'blob',
+      })
+      const url = URL.createObjectURL(response.data)
+      if (tab) {
+        tab.location.href = url
+      } else {
+        window.open(url, '_blank')
+      }
+      // The tab has the file, after a minute the browser may forget it
+      setTimeout(() => URL.revokeObjectURL(url), 60000)
+      return true
+    } catch (e) {
+      tab?.close()
+      error.value = await attachmentErrorMessage(e)
+      return false
+    }
+  }
+
   return {
     referrals, slots, loading, error, bookedSlot, myAppointments,
     fetchReferrals, fetchSlots, book, fetchMyAppointments, cancel, reschedule,
+    openReferralAttachment,
   }
 })
