@@ -5,7 +5,7 @@ namespace DeZachteHeelmeestersTests.Access;
 
 /// <summary>
 /// TOE-02: a specialist asks access to a medical record and the patient answers.
-/// Integration tests for test cases TC-TOE-06 to TC-TOE-08 and TC-TOE-14 to TC-TOE-18.
+/// Integration tests for test cases TC-TOE-06 to TC-TOE-08 and TC-TOE-14 to TC-TOE-19.
 /// </summary>
 [TestClass]
 public class AccessRequestIntegrationTest
@@ -191,5 +191,31 @@ public class AccessRequestIntegrationTest
         var sent = await AccessRequestTestHelpers.GetSentAsync(specialist, patient);
         Assert.AreEqual("Denied", sent.Status);
         Assert.IsFalse(sent.HasAccess);
+    }
+
+    [TestMethod]
+    [TestProperty("TOE-02", "AC2")]
+    public async Task TC_TOE_19_PatientWithdrawsAccess_SpecialistCanAskAgain()
+    {
+        // Arrange: the patient approved the request
+        using var specialist = await AppointmentTestHelpers.LoggedInSpecialistAsync();
+        using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
+        var requestId = await AccessRequestTestHelpers.PlaceRequestAsync(specialist, patient);
+        var approved = await AccessRequestTestHelpers.ApproveAsync(patient, requestId);
+        Assert.AreEqual(HttpStatusCode.NoContent, approved.StatusCode, "Approving should succeed first (204).");
+
+        // Act: the patient withdraws the access on his own list (TOE-01)
+        var withdrawn = await patient.Client.DeleteAsync($"/api/patient/access/{specialist.EmployeeId}");
+
+        // Assert: the answer stays, but the access is gone
+        Assert.AreEqual(HttpStatusCode.NoContent, withdrawn.StatusCode, "Withdrawing should succeed (204).");
+
+        var sent = await AccessRequestTestHelpers.GetSentAsync(specialist, patient);
+        Assert.AreEqual("Approved", sent.Status);
+        Assert.IsFalse(sent.HasAccess, "The specialist should no longer have access.");
+
+        // The specialist can ask again
+        var again = await AccessRequestTestHelpers.RequestAccessAsync(specialist.Client, patient.Bsn);
+        Assert.AreEqual(HttpStatusCode.Created, again.StatusCode, "Asking again should be possible (201).");
     }
 }
