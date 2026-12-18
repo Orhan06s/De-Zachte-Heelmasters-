@@ -116,6 +116,29 @@ async function saveAppointment() {
           <AppIcon name="chevron-left" :size="18" />
           Andere doorverwijzing
         </RouterLink>
+
+        <!-- VWZ-01 AC2: the explanation and the attachments the huisarts added to the referral -->
+        <div v-if="referral.explanation || referral.attachments?.length > 0" class="referral-details">
+          <div v-if="referral.explanation">
+            <h2 class="details-label">Toelichting van je huisarts</h2>
+            <p class="explanation">{{ referral.explanation }}</p>
+          </div>
+          <div v-if="referral.attachments?.length > 0">
+            <h2 class="details-label">Bijlagen</h2>
+            <ul class="attachments">
+              <li v-for="attachment in referral.attachments" :key="attachment.referralAttachmentId">
+                <button
+                  type="button"
+                  class="app-link app-link-with-icon attachment"
+                  @click="store.openReferralAttachment(attachment.referralAttachmentId)"
+                >
+                  <AppIcon name="file-text" :size="18" />
+                  {{ attachment.fileName }}
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
       </section>
 
       <ErrorSummary :message="store.error" />
@@ -259,6 +282,43 @@ h2 {
   flex: 1 1 220px;
   font-size: 1.0625rem;
   font-weight: 700;
+}
+
+/* VWZ-01 AC2: explanation and attachments on their own line below the referral */
+.referral-details {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--soft);
+}
+
+.details-label {
+  margin: 0 0 0.25rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.explanation {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.attachments {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.attachment {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
 }
 
 /* Calendar and times side by side, always the same height. The times scroll inside their panel. */

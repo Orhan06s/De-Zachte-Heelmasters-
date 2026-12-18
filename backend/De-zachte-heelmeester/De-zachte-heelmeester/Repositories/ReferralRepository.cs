@@ -72,4 +72,13 @@ public class ReferralRepository : IReferralRepository
             .Where(a => a.PatientBSN == bsn && a.Status != AppointmentStatus.Cancelled)
             .ToListAsync();
     }
+
+    // VWZ-01 AC2: one attachment with the file itself. The referral is loaded as well,
+    // so the service can check that the attachment belongs to the patient.
+    public async Task<ReferralAttachment?> GetAttachmentAsync(int attachmentId)
+    {
+        return await _context.ReferralAttachments
+            .Include(a => a.Referral)
+            .FirstOrDefaultAsync(a => a.ReferralAttachmentId == attachmentId);
+    }
 }
