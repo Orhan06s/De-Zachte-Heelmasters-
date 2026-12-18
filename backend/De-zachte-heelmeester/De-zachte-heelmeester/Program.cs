@@ -107,6 +107,8 @@ namespace De_zachte_heelmeester
             builder.Services.AddScoped<IAppointmentChangeService, AppointmentChangeService>();
             builder.Services.Configure<LoginOptions>(builder.Configuration.GetSection("Login"));
             builder.Services.AddScoped<IPlanningService, PlanningService>();
+            builder.Services.AddScoped<IPatientAccessRepository, PatientAccessRepository>();
+            builder.Services.AddScoped<IPatientAccessService, PatientAccessService>();
             builder.Services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();
             builder.Services.AddScoped<IMedicalRecordService, MedicalRecordService>();
 
