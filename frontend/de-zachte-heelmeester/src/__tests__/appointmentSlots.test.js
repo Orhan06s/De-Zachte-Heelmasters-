@@ -188,7 +188,7 @@ describe('splitByPartOfDay', () => {
 
 // What a screen reader says for a time button
 describe('timeLabel', () => {
-  // AFS-05: on the screen of the employee the planned time is about the patient
+  // TC-AFS-29 (AFS-05): on the screen of the employee the planned time is about the patient
   it('a planned time can be read with another text', () => {
     expect(
       timeLabel(

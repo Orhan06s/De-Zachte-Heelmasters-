@@ -25,7 +25,7 @@ describe('navigationLinksFor', () => {
     expect(navigationLinksFor(['Huisarts']).map((link) => link.label)).toEqual(['Home', 'Nieuwe patiënt'])
   })
 
-  // AFS-05: the employee goes to the appointments of all specialists from the navigation
+  // TC-AFS-27 (AFS-05 AC1): the employee goes to the appointments of all specialists from the navigation
   it('employee sees Home and Afspraken van de dag', () => {
     expect(navigationLinksFor(['Medewerker']).map((link) => link.label)).toEqual(['Home', 'Afspraken van de dag'])
   })

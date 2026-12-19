@@ -39,7 +39,7 @@ beforeEach(() => {
 })
 
 describe('fetchAgendas', () => {
-  // AFS-05 AC1: the appointments of all specialists on the chosen day
+  // TC-AFS-27 (AFS-05 AC1): the appointments of all specialists on the chosen day
   it('asks the agendas of the chosen day', async () => {
     api.get.mockResolvedValue({ data: [appointment] })
     const store = useEmployeeStore()
@@ -53,7 +53,7 @@ describe('fetchAgendas', () => {
 })
 
 describe('reschedule', () => {
-  // AFS-05 AC2: the chosen moment is sent and remembered for the confirmation
+  // TC-AFS-24 (AFS-05 AC2): the chosen moment is sent and remembered for the confirmation
   it('moves the appointment to the chosen moment', async () => {
     api.put.mockResolvedValue({ status: 204 })
     const store = useEmployeeStore()
@@ -69,7 +69,7 @@ describe('reschedule', () => {
     expect(store.movedSlot).toEqual(slot)
   })
 
-  // AFS-05 AC3: a taken moment gives the message and the free moments are loaded again
+  // TC-AFS-28 (AFS-05 AC3): a taken moment gives the message and the free moments are loaded again
   it('a taken moment gives the message and loads the free moments again', async () => {
     api.get.mockResolvedValue({ data: [] })
     api.put.mockRejectedValue(apiError(409, 'Dit moment is niet meer vrij.'))

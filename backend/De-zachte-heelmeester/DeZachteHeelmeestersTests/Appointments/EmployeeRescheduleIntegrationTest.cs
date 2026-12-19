@@ -5,7 +5,7 @@ namespace DeZachteHeelmeestersTests.Appointments;
 
 /// <summary>
 /// AFS-05 Medewerker verzet een afspraak.
-/// Integration tests for the acceptance criteria (TC-AFS-24 = AC2). The other tests get a TC number when the numbers of AFS-04 are fixed.
+/// Integration tests TC-AFS-24 and TC-AFS-27 to TC-AFS-30.
 /// Z0001 "Consult hart" takes 3 quarters, so 10:00 runs until 10:45.
 /// </summary>
 [TestClass]
@@ -19,7 +19,7 @@ public class EmployeeRescheduleIntegrationTest
 
     [TestMethod]
     [TestProperty("AFS-05", "AC1")]
-    public async Task AFS05_OpenAgendas_ShowAppointmentsOfAllSpecialists()
+    public async Task TC_AFS_27_OpenAgendas_ShowAppointmentsOfAllSpecialists()
     {
         // Arrange: two patients each have an appointment with another specialist on the same day
         var date = AppointmentTestHelpers.MondayInFourWeeks();
@@ -59,7 +59,7 @@ public class EmployeeRescheduleIntegrationTest
 
     [TestMethod]
     [TestProperty("AFS-05", "AC3")]
-    public async Task AFS05_Reschedule_ToTakenMoment_IsRefusedAndUnchanged()
+    public async Task TC_AFS_28_Reschedule_ToTakenMoment_IsRefusedAndUnchanged()
     {
         // Arrange: an appointment at 10:00, and a colleague who already has a patient at 14:00
         var date = AppointmentTestHelpers.MondayInFourWeeks();
@@ -80,7 +80,7 @@ public class EmployeeRescheduleIntegrationTest
 
     [TestMethod]
     [TestProperty("AFS-05", "AC2")]
-    public async Task AFS05_AvailableMoments_ShowColleagueButNotTakenTime()
+    public async Task TC_AFS_29_AvailableMoments_ShowColleagueButNotTakenTime()
     {
         // Arrange: an appointment at 10:00, and a colleague who already has a patient at 14:00
         var date = AppointmentTestHelpers.MondayInFourWeeks();
@@ -105,7 +105,7 @@ public class EmployeeRescheduleIntegrationTest
     [DataRow("Patient")]
     [DataRow("Specialist")]
     [DataRow("Huisarts")]
-    public async Task AFS05_OtherRole_HasNoAccessToAgendas(string role)
+    public async Task TC_AFS_30_OtherRole_HasNoAccessToAgendas(string role)
     {
         // Arrange: a logged-in user who is not an employee
         using var client = await AppointmentTestHelpers.LoggedInClientAsync(role);
