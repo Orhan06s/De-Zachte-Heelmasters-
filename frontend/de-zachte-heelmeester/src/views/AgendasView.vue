@@ -36,7 +36,11 @@ const specialists = computed(() => {
   for (const appointment of store.agendas) {
     let group = groups.find((g) => g.specialistId === appointment.specialistId)
     if (!group) {
-      group = { specialistId: appointment.specialistId, specialistName: appointment.specialistName, appointments: [] }
+      group = {
+        specialistId: appointment.specialistId,
+        specialistName: appointment.specialistName,
+        appointments: [],
+      }
       groups.push(group)
     }
     group.appointments.push(appointment)
@@ -87,19 +91,31 @@ function goToDay(days) {
             <span class="app-icon-box"><AppIcon name="user-round" :size="20" /></span>
             <h2 :id="`specialist-${specialist.specialistId}`">{{ specialist.specialistName }}</h2>
             <span class="count">
-              {{ specialist.appointments.length === 1 ? '1 afspraak' : `${specialist.appointments.length} afspraken` }}
+              {{
+                specialist.appointments.length === 1
+                  ? '1 afspraak'
+                  : `${specialist.appointments.length} afspraken`
+              }}
             </span>
           </div>
 
           <ul class="appointments">
-            <li v-for="appointment in specialist.appointments" :key="appointment.appointmentId" class="appointment">
+            <li
+              v-for="appointment in specialist.appointments"
+              :key="appointment.appointmentId"
+              class="appointment"
+            >
               <span class="time">{{ appointment.startTime }} - {{ appointment.endTime }}</span>
               <span class="patient">{{ appointment.patientName }}</span>
               <span class="app-chip">{{ appointment.careCode }}</span>
               <!-- AFS-05 AC2: a day in the past cannot be changed anymore -->
               <RouterLink
                 v-if="date >= today"
-                :to="{ name: 'employee-reschedule', params: { appointmentId: appointment.appointmentId }, query: { datum: date } }"
+                :to="{
+                  name: 'employee-reschedule',
+                  params: { appointmentId: appointment.appointmentId },
+                  query: { datum: date },
+                }"
                 class="app-button reschedule"
               >
                 Verzetten

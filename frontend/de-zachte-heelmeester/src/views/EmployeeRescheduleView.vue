@@ -24,7 +24,9 @@ const today = toIsoDate(new Date())
 const appointmentId = Number(route.params.appointmentId)
 // The day of the agenda the employee came from, to show the appointment and to go back to that day
 const agendaDate = typeof route.query.datum === 'string' ? route.query.datum : today
-const appointment = computed(() => store.agendas.find((a) => a.appointmentId === appointmentId) ?? null)
+const appointment = computed(
+  () => store.agendas.find((a) => a.appointmentId === appointmentId) ?? null,
+)
 
 // The calendar opens on the month of the appointment, or this month when that has passed
 const month = ref((agendaDate >= today ? agendaDate : today).slice(0, 7))
@@ -35,7 +37,9 @@ const selectedSpecialistId = ref(null)
 const cells = computed(() => buildMonth(month.value, store.slots, today))
 const monthHasFreeTimes = computed(() => cells.value.some((cell) => cell.status === 'free'))
 // Times where the patient already has another appointment are grey with "Al gepland", like for the patient
-const times = computed(() => (selectedDate.value ? uniqueTimes(store.slots, selectedDate.value) : []))
+const times = computed(() =>
+  selectedDate.value ? uniqueTimes(store.slots, selectedDate.value) : [],
+)
 const hasPlannedTimes = computed(() => times.value.some((time) => time.overlapsOwnAppointment))
 
 // AFS-05 AC2: also a colleague with the same specialization. With one specialist he is chosen straight away.
@@ -91,15 +95,25 @@ async function moveAppointment() {
     <div class="app-page wide">
       <h1>Afspraak verzetten</h1>
 
-      <section v-if="appointment && !store.movedSlot" class="app-card current" aria-label="Huidige afspraak">
+      <section
+        v-if="appointment && !store.movedSlot"
+        class="app-card current"
+        aria-label="Huidige afspraak"
+      >
         <span class="app-icon-box"><AppIcon name="calendar" :size="22" /></span>
         <span class="current-title">{{ appointment.patientName }}</span>
-        <span class="app-chip">{{ formatDay(agendaDate) }}, {{ appointment.startTime }} tot {{ appointment.endTime }}</span>
+        <span class="app-chip"
+          >{{ formatDay(agendaDate) }}, {{ appointment.startTime }} tot
+          {{ appointment.endTime }}</span
+        >
         <span class="app-chip">{{ appointment.specialistName }}</span>
         <span class="app-chip">{{ appointment.careCode }}</span>
       </section>
 
-      <RouterLink :to="{ name: 'employee-agendas', query: { datum: agendaDate } }" class="app-link app-link-with-icon back">
+      <RouterLink
+        :to="{ name: 'employee-agendas', query: { datum: agendaDate } }"
+        class="app-link app-link-with-icon back"
+      >
         <AppIcon name="chevron-left" :size="18" />
         Terug naar de afspraken van de dag
       </RouterLink>
@@ -114,12 +128,16 @@ async function moveAppointment() {
         </div>
         <div class="confirmation-details">
           <p class="summary-title">
-            {{ formatDay(store.movedSlot.date) }}, {{ store.movedSlot.startTime }} tot {{ store.movedSlot.endTime }}
+            {{ formatDay(store.movedSlot.date) }}, {{ store.movedSlot.startTime }} tot
+            {{ store.movedSlot.endTime }}
           </p>
           <p>{{ store.movedSlot.specialistName }}</p>
           <p v-if="appointment">{{ appointment.patientName }}</p>
         </div>
-        <RouterLink :to="{ name: 'employee-agendas', query: { datum: store.movedSlot.date } }" class="app-button">
+        <RouterLink
+          :to="{ name: 'employee-agendas', query: { datum: store.movedSlot.date } }"
+          class="app-button"
+        >
           Naar de afspraken van die dag
         </RouterLink>
       </section>
@@ -160,7 +178,10 @@ async function moveAppointment() {
 
               <div v-if="hasPlannedTimes" class="own-notice" role="note">
                 <AppIcon name="calendar" :size="20" />
-                <p>De patiënt heeft op deze dag al een andere afspraak. Tijden die daarmee botsen kun je niet kiezen.</p>
+                <p>
+                  De patiënt heeft op deze dag al een andere afspraak. Tijden die daarmee botsen kun
+                  je niet kiezen.
+                </p>
               </div>
 
               <div class="times-scroll">
@@ -195,15 +216,25 @@ async function moveAppointment() {
                 <div v-if="chosenSlot" class="summary">
                   <span class="summary-label">Nieuw moment</span>
                   <span class="summary-title">
-                    {{ formatDay(chosenSlot.date) }}, {{ chosenSlot.startTime }} tot {{ chosenSlot.endTime }}
+                    {{ formatDay(chosenSlot.date) }}, {{ chosenSlot.startTime }} tot
+                    {{ chosenSlot.endTime }}
                   </span>
                   <span class="summary-specialist">{{ chosenSlot.specialistName }}</span>
                 </div>
                 <p v-else class="app-hint">
-                  {{ selectedTime ? 'Kies een specialist om de afspraak te verzetten.' : 'Kies een tijd om de afspraak te verzetten.' }}
+                  {{
+                    selectedTime
+                      ? 'Kies een specialist om de afspraak te verzetten.'
+                      : 'Kies een tijd om de afspraak te verzetten.'
+                  }}
                 </p>
 
-                <button type="button" class="app-button" :disabled="!chosenSlot || store.loading" @click="moveAppointment">
+                <button
+                  type="button"
+                  class="app-button"
+                  :disabled="!chosenSlot || store.loading"
+                  @click="moveAppointment"
+                >
                   Afspraak verzetten
                 </button>
               </div>

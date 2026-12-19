@@ -46,7 +46,9 @@ describe('fetchAgendas', () => {
 
     await store.fetchAgendas('2026-12-14')
 
-    expect(api.get).toHaveBeenCalledWith('/api/employee/agendas', { params: { date: '2026-12-14' } })
+    expect(api.get).toHaveBeenCalledWith('/api/employee/agendas', {
+      params: { date: '2026-12-14' },
+    })
     expect(store.agendas).toEqual([appointment])
     expect(store.error).toBeNull()
   })
