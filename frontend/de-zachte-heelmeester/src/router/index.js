@@ -13,6 +13,7 @@ import MedicalRecordView from '@/views/MedicalRecordView.vue'
 import ChooseRoleView from '@/views/ChooseRoleView.vue'
 import { useAuthStore } from '@/stores/auth.js'
 import { startPageFor, hasAccess } from '@/utils/startPage.js'
+import NewPatientReferralView from '@/views/NewPatientReferralView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -67,6 +68,12 @@ const router = createRouter({
       path: '/huisarts/patienten/:bsn',
       name: 'patient-dossier',
       component: PatientDossierView,
+      meta: { roles: ['Huisarts'] },
+    },
+    {
+      path: '/huisarts/nieuwe-patient',
+      name: 'new-patient-referral',
+      component: NewPatientReferralView,
       meta: { roles: ['Huisarts'] },
     },
     {

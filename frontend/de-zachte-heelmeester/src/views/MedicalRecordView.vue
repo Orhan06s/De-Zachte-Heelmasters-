@@ -3,6 +3,7 @@ import { onMounted } from 'vue'
 import { useMedicalRecordStore } from '@/stores/medicalRecord.js'
 import ErrorSummary from '@/components/ErrorSummary.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import PatientAccessPanel from '@/components/PatientAccessPanel.vue'
 import { formatMoment } from '@/utils/medicalRecord.js'
 
 const store = useMedicalRecordStore()
@@ -22,6 +23,8 @@ async function openAttachment(attachmentId) {
   <main>
     <div class="app-page">
       <h1>Medisch dossier</h1>
+
+      <PatientAccessPanel />
 
       <ErrorSummary :message="store.error" />
 

@@ -32,10 +32,12 @@ public class ReferralService : IReferralService
         else if (!await _careTreatmentRepository.ExistsAsync(request.CareCode))
             errors.Add(new ReferralError("careCode", "Deze zorgcode bestaat niet."));
 
-        // Patiënt
-        var patient = await _patientRepository.GetByBsnAsync(request.PatientBsn);
-        if (patient == null)
-            errors.Add(new ReferralError("patientBsn", "Deze patiënt is niet gevonden."));
+        // Patient: first check BSN, then search (VWZ-02)
+        Patient? patient = null;
+        if (!BsnValidator.IsValid(request.PatientBsn))
+            errors.Add(new ReferralError("patientBsn", "Vul een geldig BSN in."));
+        else
+            patient = await _patientRepository.GetByBsnAsync(request.PatientBsn);
 
         // Toelichting (mag leeg zijn)
         if (request.Explanation?.Length > MaxExplanationLength)
@@ -50,6 +52,10 @@ public class ReferralService : IReferralService
 
         if (errors.Count > 0)
             return errors;
+
+        // Unknown BSN: create patient without account (VWZ-02, AC1)
+        if (patient == null)
+            await _patientRepository.AddAsync(new Patient { BSN = request.PatientBsn });
 
         // Als alles klopt maken van doorverwijzing
         var referral = new Referral

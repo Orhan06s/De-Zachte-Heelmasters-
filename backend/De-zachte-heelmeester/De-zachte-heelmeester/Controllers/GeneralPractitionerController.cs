@@ -90,7 +90,7 @@ public class GeneralPractitionerController : ControllerBase
         // 3. Formulier → request
         var request = new CreateReferralRequest
         {
-            PatientBsn = form.PatientBsn,
+            PatientBsn = form.PatientBsn ?? string.Empty,
             CareCode = form.CareCode,
             Explanation = form.Explanation,
             Attachments = attachments    

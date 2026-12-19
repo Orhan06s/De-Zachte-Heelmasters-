@@ -8,7 +8,7 @@ const pages = {
     { label: 'Mijn afspraken', name: 'my-appointments', activeOn: ['my-appointments'] },
     { label: 'Medisch dossier', name: 'medical-record', activeOn: ['medical-record'] },
   ],
-  Huisarts: [],
+  Huisarts: [{ label: 'Nieuwe patiënt', name: 'new-patient-referral', activeOn: ['new-patient-referral'] }],
   Specialist: [{ label: 'Planning', name: 'specialist-planning', activeOn: ['specialist-planning'] }],
   Medewerker: [
     { label: 'Afspraken van de dag', name: 'employee-agendas', activeOn: ['employee-agendas', 'employee-reschedule'] },

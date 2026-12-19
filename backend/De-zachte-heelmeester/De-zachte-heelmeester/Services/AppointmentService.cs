@@ -65,6 +65,28 @@ public class AppointmentService : IAppointmentService
             .ToList();
     }
 
+    /// <summary>
+    /// Returns one attachment of a referral of the logged-in patient, with the file itself (VWZ-01 AC2).
+    /// An attachment of another patient and an unknown attachment give the same NoAccess,
+    /// so nobody can find out which attachments exist.
+    /// </summary>
+    public async Task<ReferralAttachmentResult> GetReferralAttachmentAsync(string userId, int attachmentId)
+    {
+        var patient = await _patientRepository.GetByUserIdAsync(userId);
+        if (patient == null)
+        {
+            return new ReferralAttachmentResult(AttachmentStatus.PatientNotFound, null);
+        }
+
+        var attachment = await _referralRepository.GetAttachmentAsync(attachmentId);
+        if (attachment == null || attachment.Referral.PatientBSN != patient.BSN)
+        {
+            return new ReferralAttachmentResult(AttachmentStatus.NoAccess, null);
+        }
+
+        return new ReferralAttachmentResult(AttachmentStatus.Found, attachment);
+    }
+
     // AFS-01 AC5: when and where the appointment of a referral is, so the patient sees it in the list.
     private static PlannedAppointmentResponse ToPlannedAppointment(Appointment appointment) =>
         new(DateOnly.FromDateTime(appointment.TimeSlot.Date),
