@@ -63,7 +63,7 @@ describe('specialist', () => {
   })
 
   // The patient gave access himself (TOE-01) while the planning was already open
-  it('TC-TOE-21 a refused request gets the status again', async () => {
+  it('TC-TOE-25 a refused request gets the status again', async () => {
     api.post.mockRejectedValue(apiError(409, 'Je hebt al toegang tot dit dossier.'))
     api.get.mockResolvedValue({
       data: [{ patientBsn: '123456782', status: null, hasAccess: true }],

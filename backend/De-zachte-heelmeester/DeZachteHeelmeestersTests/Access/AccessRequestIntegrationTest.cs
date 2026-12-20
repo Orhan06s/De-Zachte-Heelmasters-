@@ -5,7 +5,7 @@ namespace DeZachteHeelmeestersTests.Access;
 
 /// <summary>
 /// TOE-02: a specialist asks access to a medical record and the patient answers.
-/// Integration tests for test cases TC-TOE-06 to TC-TOE-08 and TC-TOE-14 to TC-TOE-22.
+/// Integration tests for test cases TC-TOE-06 to TC-TOE-08, TC-TOE-14 to TC-TOE-20, TC-TOE-25 and TC-TOE-26.
 /// </summary>
 [TestClass]
 public class AccessRequestIntegrationTest
@@ -245,7 +245,7 @@ public class AccessRequestIntegrationTest
 
     [TestMethod]
     [TestProperty("TOE-02", "AC1")]
-    public async Task TC_TOE_21_PatientGaveAccessWithoutRequest_SpecialistSeesAccess()
+    public async Task TC_TOE_25_PatientGaveAccessWithoutRequest_SpecialistSeesAccess()
     {
         // Arrange
         using var specialist = await AppointmentTestHelpers.LoggedInSpecialistAsync();
@@ -266,7 +266,7 @@ public class AccessRequestIntegrationTest
     [TestProperty("TOE-02", "AC1")]
     [DataRow(false)]
     [DataRow(true)]
-    public async Task TC_TOE_22_NoAppointmentWithPatient_IsRefused(bool hasCancelledAppointment)
+    public async Task TC_TOE_26_NoAppointmentWithPatient_IsRefused(bool hasCancelledAppointment)
     {
         // Arrange: no appointment at all, or only a cancelled one
         using var specialist = await AppointmentTestHelpers.LoggedInSpecialistAsync();
