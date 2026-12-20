@@ -25,6 +25,11 @@ describe('navigationLinksFor', () => {
     expect(navigationLinksFor(['Huisarts']).map((link) => link.label)).toEqual(['Home', 'Nieuwe patiënt'])
   })
 
+  // TC-AFS-27 (AFS-05 AC1): the employee goes to the appointments of all specialists from the navigation
+  it('employee sees Home and Afspraken van de dag', () => {
+    expect(navigationLinksFor(['Medewerker']).map((link) => link.label)).toEqual(['Home', 'Afspraken van de dag'])
+  })
+
   it.each([
     ['Patient', 'patient-start'],
     ['Huisarts', 'general-practitioner-start'],
@@ -35,7 +40,7 @@ describe('navigationLinksFor', () => {
     expect(navigationLinksFor([role])[0]).toMatchObject({ label: 'Home', name: startPage })
   })
 
-  it.each(['Medewerker', 'Beheerder'])('%s does not see links of the patient', (role) => {
+  it.each(['Beheerder'])('%s does not see links of the patient', (role) => {
     expect(navigationLinksFor([role]).map((link) => link.label)).toEqual(['Home'])
   })
 

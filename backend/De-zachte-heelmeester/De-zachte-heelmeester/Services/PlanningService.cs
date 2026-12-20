@@ -39,5 +39,30 @@ public class PlanningService : IPlanningService
         return new PlanningResult(true, items);
     }
 
+    /// <summary>
+    /// AFS-05: the appointments of all specialists on one day, for the employee.
+    /// </summary>
+    public async Task<List<AgendaItemResponse>> GetAgendasAsync(DateOnly date)
+    {
+        var appointments = await _appointmentRepository.GetAgendasAsync(date);
+        return appointments
+            .Select(a => new AgendaItemResponse(
+                a.AppointmentId,
+                a.TimeSlot.EmployeeId,
+                a.TimeSlot.Employee.Name,
+                Format(a.TimeSlot.StartTime),
+                Format(a.TimeSlot.EndTime),
+                NameOrBsn(a.Patient),
+                a.Referral.CareCode))
+            .ToList();
+    }
+
+    // A patient who registered himself has no name, then the employee sees the BSN
+    private static string NameOrBsn(Patient patient)
+    {
+        var name = $"{patient.FirstName} {patient.LastName}".Trim();
+        return name.Length > 0 ? name : patient.BSN;
+    }
+
     private static string Format(TimeSpan time) => time.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
 }
