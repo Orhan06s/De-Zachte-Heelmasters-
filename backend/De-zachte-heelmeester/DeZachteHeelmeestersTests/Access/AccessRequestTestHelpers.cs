@@ -52,10 +52,34 @@ public static class AccessRequestTestHelpers
     }
 
     /// <summary>
-    /// The specialist asks access and the patient gets the request. Returns the id of the request.
+    /// The patient books an appointment with the specialist. Without it the specialist cannot ask access.
+    /// </summary>
+    public static async Task MakeAppointmentAsync(TestSpecialist specialist, TestPatient patient, string startTime = "10:00")
+    {
+        var referralId = await AppointmentTestHelpers.CreateReferralAsync(patient, "Z0001");
+        var booking = await AppointmentTestHelpers.BookAsync(
+            patient, referralId, specialist.EmployeeId, AppointmentTestHelpers.MondayInFourWeeks(), startTime);
+        Assert.AreEqual(HttpStatusCode.Created, booking.StatusCode, "Booking should succeed first (201).");
+    }
+
+    /// <summary>
+    /// The patient cancels his only appointment.
+    /// </summary>
+    public static async Task CancelAppointmentAsync(TestPatient patient)
+    {
+        var appointments = await patient.Client.GetFromJsonAsync<List<MyAppointmentItem>>("/api/appointments/mine");
+        Assert.IsNotNull(appointments);
+
+        var cancelled = await patient.Client.DeleteAsync($"/api/appointments/{appointments.Single().AppointmentId}");
+        Assert.AreEqual(HttpStatusCode.NoContent, cancelled.StatusCode, "Cancelling should succeed first (204).");
+    }
+
+    /// <summary>
+    /// The patient has an appointment, the specialist asks access and the patient gets the request. Returns the id of the request.
     /// </summary>
     public static async Task<int> PlaceRequestAsync(TestSpecialist specialist, TestPatient patient)
     {
+        await MakeAppointmentAsync(specialist, patient);
         var response = await RequestAccessAsync(specialist.Client, patient.Bsn);
         Assert.AreEqual(HttpStatusCode.Created, response.StatusCode, "The request should be saved first (201).");
 

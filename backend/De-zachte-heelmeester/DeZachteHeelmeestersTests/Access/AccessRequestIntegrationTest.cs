@@ -5,7 +5,7 @@ namespace DeZachteHeelmeestersTests.Access;
 
 /// <summary>
 /// TOE-02: a specialist asks access to a medical record and the patient answers.
-/// Integration tests for test cases TC-TOE-06 to TC-TOE-08 and TC-TOE-14 to TC-TOE-21.
+/// Integration tests for test cases TC-TOE-06 to TC-TOE-08 and TC-TOE-14 to TC-TOE-22.
 /// </summary>
 [TestClass]
 public class AccessRequestIntegrationTest
@@ -14,16 +14,17 @@ public class AccessRequestIntegrationTest
     private const string AlreadyHasAccessMessage = "Je hebt al toegang tot dit dossier.";
     private const string RequestNotFoundMessage = "Deze aanvraag is niet gevonden.";
     private const string AlreadyRequestedMessage = "Je hebt al toegang aangevraagd. De patiënt heeft nog niet geantwoord.";
-    private const string PatientNotFoundMessage = "Deze patiënt is niet gevonden.";
+    private const string PatientNotFoundMessage = "Je hebt geen afspraak met deze patiënt.";
     private const string AlreadyAnsweredMessage = "Je hebt deze aanvraag al beantwoord.";
 
     [TestMethod]
     [TestProperty("TOE-02", "AC1")]
     public async Task TC_TOE_06_SpecialistRequestsAccess_PatientSeesRequest()
     {
-        // Arrange: a specialist without access
+        // Arrange: a specialist without access, with an appointment with the patient
         using var specialist = await AppointmentTestHelpers.LoggedInSpecialistAsync();
         using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
+        await AccessRequestTestHelpers.MakeAppointmentAsync(specialist, patient);
 
         // Act
         var response = await AccessRequestTestHelpers.RequestAccessAsync(specialist.Client, patient.Bsn);
@@ -67,6 +68,7 @@ public class AccessRequestIntegrationTest
         Assert.AreEqual(AlreadyHasAccessMessage, await AppointmentTestHelpers.ReadErrorMessageAsync(again));
 
         // Only this specialist got access, another one still has to ask
+        await AccessRequestTestHelpers.MakeAppointmentAsync(otherSpecialist, patient, "11:00");
         var other = await AccessRequestTestHelpers.RequestAccessAsync(otherSpecialist.Client, patient.Bsn);
         Assert.AreEqual(HttpStatusCode.Created, other.StatusCode, "Another specialist should not have access yet.");
     }
@@ -258,5 +260,29 @@ public class AccessRequestIntegrationTest
         var sent = await AccessRequestTestHelpers.GetSentAsync(specialist, patient);
         Assert.IsNull(sent.Status, "There is no request.");
         Assert.IsTrue(sent.HasAccess, "The specialist should see that he has access.");
+    }
+
+    [TestMethod]
+    [TestProperty("TOE-02", "AC1")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task TC_TOE_22_NoAppointmentWithPatient_IsRefused(bool hasCancelledAppointment)
+    {
+        // Arrange: no appointment at all, or only a cancelled one
+        using var specialist = await AppointmentTestHelpers.LoggedInSpecialistAsync();
+        using var patient = await AppointmentTestHelpers.LoggedInPatientAsync();
+        if (hasCancelledAppointment)
+        {
+            await AccessRequestTestHelpers.MakeAppointmentAsync(specialist, patient);
+            await AccessRequestTestHelpers.CancelAppointmentAsync(patient);
+        }
+
+        // Act
+        var response = await AccessRequestTestHelpers.RequestAccessAsync(specialist.Client, patient.Bsn);
+
+        // Assert: the same answer as for an unknown BSN (TC-TOE-17), so the specialist cannot find out who is a patient
+        Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.AreEqual(PatientNotFoundMessage, await AppointmentTestHelpers.ReadErrorMessageAsync(response));
+        Assert.HasCount(0, await AccessRequestTestHelpers.GetReceivedAsync(patient), "No request should be saved.");
     }
 }
