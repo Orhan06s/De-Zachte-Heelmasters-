@@ -84,6 +84,27 @@ public class AppointmentChangeService : IAppointmentChangeService
     public async Task<AppointmentChangeResult> RescheduleAsync(string userId, int appointmentId, RescheduleAppointmentRequest request)
     {
         var appointment = await GetAppointmentOfPatientAsync(userId, appointmentId);
+        return await MoveAsync(appointment, request);
+    }
+
+    /// <summary>
+    /// AFS-05: an employee moves the appointment of any patient, for example when the specialist is absent.
+    /// The new moment may be with another specialist who does the same treatment. The rules are the same as for the patient.
+    /// </summary>
+    public async Task<AppointmentChangeResult> RescheduleByEmployeeAsync(int appointmentId, RescheduleAppointmentRequest request)
+    {
+        var appointment = await _appointmentRepository.GetByIdAsync(appointmentId);
+        if (appointment?.Status == AppointmentStatus.Cancelled)
+        {
+            appointment = null;
+        }
+
+        return await MoveAsync(appointment, request);
+    }
+
+    // Moves the appointment to the new moment, when it has not started and the new moment is free.
+    private async Task<AppointmentChangeResult> MoveAsync(Appointment? appointment, RescheduleAppointmentRequest request)
+    {
         if (appointment == null)
         {
             return AppointmentChangeResult.NotFound;
