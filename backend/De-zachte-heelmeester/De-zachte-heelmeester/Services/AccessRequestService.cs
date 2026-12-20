@@ -12,26 +12,31 @@ public class AccessRequestService : IAccessRequestService
     private readonly IPatientRepository _patientRepository;
     private readonly IPatientAccessRepository _patientAccessRepository;
     private readonly IEmployeeRepository _employeeRepository;
+    private readonly IAppointmentRepository _appointmentRepository;
 
     public AccessRequestService(
         IAccessRequestRepository accessRequestRepository,
         IPatientRepository patientRepository,
         IPatientAccessRepository patientAccessRepository,
-        IEmployeeRepository employeeRepository)
+        IEmployeeRepository employeeRepository,
+        IAppointmentRepository appointmentRepository)
     {
         _accessRequestRepository = accessRequestRepository;
         _patientRepository = patientRepository;
         _patientAccessRepository = patientAccessRepository;
         _employeeRepository = employeeRepository;
+        _appointmentRepository = appointmentRepository;
     }
 
     /// <summary>
     /// AC1: saves the request, unless the specialist has access already or is still waiting for an answer.
+    /// Only for a patient he has an appointment with. Without one the answer is the same as for an unknown BSN,
+    /// so he cannot find out who is a patient.
     /// </summary>
     public async Task<AccessRequestResult> RequestAsync(string patientBsn, string specialistUserId)
     {
         var patient = await _patientRepository.GetByBsnAsync(patientBsn);
-        if (patient == null)
+        if (patient == null || !await _appointmentRepository.HasAppointmentAsync(patient.BSN, specialistUserId))
         {
             return AccessRequestResult.PatientNotFound;
         }

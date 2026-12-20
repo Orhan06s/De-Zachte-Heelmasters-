@@ -15,7 +15,7 @@ namespace De_zachte_heelmeester.Controllers;
 public class AccessRequestsController : ControllerBase
 {
     // Texts shown to the user
-    private const string PatientNotFoundMessage = "Deze patiënt is niet gevonden.";
+    private const string PatientNotFoundMessage = "Je hebt geen afspraak met deze patiënt.";
     private const string AlreadyRequestedMessage = "Je hebt al toegang aangevraagd. De patiënt heeft nog niet geantwoord.";
     private const string AlreadyHasAccessMessage = "Je hebt al toegang tot dit dossier.";
     private const string RequestNotFoundMessage = "Deze aanvraag is niet gevonden.";
@@ -34,7 +34,7 @@ public class AccessRequestsController : ControllerBase
     /// <response code="201">The request is saved, the patient sees it.</response>
     /// <response code="401">The user is not logged in.</response>
     /// <response code="403">The user does not have the role Specialist.</response>
-    /// <response code="404">There is no patient with this BSN.</response>
+    /// <response code="404">The specialist has no appointment with a patient with this BSN.</response>
     /// <response code="409">The specialist has access already, or the patient has not answered yet.</response>
     [HttpPost]
     [Authorize(Roles = "Specialist")]

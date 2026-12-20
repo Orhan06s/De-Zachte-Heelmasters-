@@ -70,6 +70,17 @@ public class AppointmentRepository : IAppointmentRepository
         return await WithDetails().FirstOrDefaultAsync(a => a.AppointmentId == appointmentId);
     }
 
+    /// <summary>
+    /// TOE-02: whether the patient has an appointment with this specialist. Past appointments count too, cancelled ones do not.
+    /// </summary>
+    public async Task<bool> HasAppointmentAsync(string patientBsn, string specialistUserId)
+    {
+        return await _context.Appointments.AnyAsync(a =>
+            a.PatientBSN == patientBsn
+            && a.TimeSlot.Employee.UserId == specialistUserId
+            && a.Status != AppointmentStatus.Cancelled);
+    }
+
     public async Task SaveChangesAsync()
     {
         await _context.SaveChangesAsync();
