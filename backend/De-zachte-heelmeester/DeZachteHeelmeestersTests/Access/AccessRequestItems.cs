@@ -6,6 +6,7 @@
 public sealed record ReceivedRequestItem(int Id, string RequestedByName, DateTime RequestedAt);
 
 /// <summary>
-/// The latest request of the specialist for one patient, as the specialist gets it from the API.
+/// What the specialist sees for one patient, as he gets it from the API.
+/// Status is null when the patient gave access without a request.
 /// </summary>
-public sealed record SentRequestItem(string PatientBsn, string Status, bool HasAccess);
+public sealed record SentRequestItem(string PatientBsn, string? Status, bool HasAccess);

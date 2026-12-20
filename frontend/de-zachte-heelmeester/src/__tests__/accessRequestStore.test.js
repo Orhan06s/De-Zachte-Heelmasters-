@@ -61,6 +61,19 @@ describe('specialist', () => {
 
     expect(store.error).toBe('Je hebt al toegang tot dit dossier.')
   })
+
+  // The patient gave access himself (TOE-01) while the planning was already open
+  it('TC-TOE-21 a refused request gets the status again', async () => {
+    api.post.mockRejectedValue(apiError(409, 'Je hebt al toegang tot dit dossier.'))
+    api.get.mockResolvedValue({
+      data: [{ patientBsn: '123456782', status: null, hasAccess: true }],
+    })
+    const store = useAccessRequestStore()
+
+    await store.requestAccess('123456782')
+
+    expect(store.statusFor('123456782')).toBe('Access')
+  })
 })
 
 describe('patient', () => {
