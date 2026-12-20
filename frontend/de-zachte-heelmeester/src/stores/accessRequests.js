@@ -36,11 +36,14 @@ export const useAccessRequestStore = defineStore('accessRequests', () => {
   const fetchSent = () => run(loadSent)
   const fetchReceived = () => run(loadReceived)
 
-  // AC1: ask access, then get the new status
+  // AC1: ask access. The status is loaded again, also when the request was refused, because then the screen was out of date.
   function requestAccess(patientBsn) {
     return run(async () => {
-      await api.post('/api/access-requests', { patientBsn })
-      await loadSent()
+      try {
+        await api.post('/api/access-requests', { patientBsn })
+      } finally {
+        await loadSent()
+      }
     })
   }
 

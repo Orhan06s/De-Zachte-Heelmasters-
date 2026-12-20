@@ -57,17 +57,20 @@ public class AccessRequestService : IAccessRequestService
 
     /// <summary>
     /// What the specialist sees: only his latest request for each patient, and if he has access now.
+    /// Also the patients who gave access themselves (TOE-01), without a request.
     /// </summary>
     public async Task<List<SentAccessRequestResponse>> GetSentAsync(string specialistUserId)
     {
         var requests = await _accessRequestRepository.GetSentRequestsAsync(specialistUserId);
+        var accessibleBsns = await _patientAccessRepository.GetAccessibleBsnsAsync(specialistUserId);
 
-        var responses = new List<SentAccessRequestResponse>();
-        foreach (var request in requests.DistinctBy(r => r.PatientBSN))
-        {
-            var hasAccess = await _patientAccessRepository.CanAccessAsync(request.PatientBSN, specialistUserId);
-            responses.Add(new SentAccessRequestResponse(request.PatientBSN, request.Status.ToString(), hasAccess));
-        }
+        var responses = requests
+            .DistinctBy(r => r.PatientBSN)
+            .Select(r => new SentAccessRequestResponse(r.PatientBSN, r.Status.ToString(), accessibleBsns.Contains(r.PatientBSN)))
+            .ToList();
+
+        var bsnsWithoutRequest = accessibleBsns.Except(responses.Select(r => r.PatientBsn)).ToList();
+        responses.AddRange(bsnsWithoutRequest.Select(bsn => new SentAccessRequestResponse(bsn, null, true)));
 
         return responses;
     }

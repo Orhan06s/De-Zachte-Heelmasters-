@@ -39,4 +39,13 @@ public class PatientAccessRepository(ApplicationDbContext db) : IPatientAccessRe
     public Task<bool> CanAccessAsync(string bsn, string specialistUserId) =>
         db.PatientAccesses.AnyAsync(a => a.PatientBSN == bsn &&
             Specialists.Any(e => e.EmployeeId == a.EmployeeId && e.UserId == specialistUserId));
+
+    /// <summary>
+    /// TOE-02: the BSN of every patient whose medical record this specialist may see.
+    /// </summary>
+    public Task<List<string>> GetAccessibleBsnsAsync(string specialistUserId) =>
+        db.PatientAccesses
+            .Where(a => Specialists.Any(e => e.EmployeeId == a.EmployeeId && e.UserId == specialistUserId))
+            .Select(a => a.PatientBSN)
+            .ToListAsync();
 }

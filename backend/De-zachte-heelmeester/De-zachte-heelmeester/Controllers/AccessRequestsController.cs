@@ -64,8 +64,9 @@ public class AccessRequestsController : ControllerBase
 
     /// <summary>
     /// Returns the latest request of the logged-in specialist for each patient, with the status and if he has access now.
+    /// Patients who gave access without a request are in the list too, without a status.
     /// </summary>
-    /// <response code="200">The requests. Empty when he has not asked anything yet.</response>
+    /// <response code="200">The requests and the access. Empty when there are none.</response>
     /// <response code="401">The user is not logged in.</response>
     /// <response code="403">The user does not have the role Specialist.</response>
     [HttpGet("sent")]
