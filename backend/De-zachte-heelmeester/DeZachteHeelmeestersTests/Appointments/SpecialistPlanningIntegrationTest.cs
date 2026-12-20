@@ -32,6 +32,7 @@ public class SpecialistPlanningIntegrationTest
         Assert.AreEqual("10:00", planning[0].StartTime);
         Assert.AreEqual("10:45", planning[0].EndTime);
         Assert.AreEqual("Test Patient", planning[0].PatientName);
+        Assert.AreEqual(patient.Bsn, planning[0].PatientBsn);
         Assert.AreEqual("Z0001", planning[0].CareCode);
         Assert.AreEqual("Consult hart", planning[0].Description);
     }

@@ -10,4 +10,5 @@ public interface IPatientAccessRepository
     Task GrantAsync(string bsn, int employeeId);
     Task RevokeAsync(string bsn, int employeeId);
     Task<bool> CanAccessAsync(string bsn, string specialistUserId);
+    Task<List<string>> GetAccessibleBsnsAsync(string specialistUserId);
 }

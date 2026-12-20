@@ -84,8 +84,20 @@
   cursor: pointer;
 }
 
+/* For the less important button next to another button */
+.app-button.secondary {
+  border: 2px solid var(--primary);
+  background: var(--surface);
+  color: var(--primary);
+}
+
 .app-button:hover {
   background: var(--primary-dark);
+}
+
+.app-button.secondary:hover:not(:disabled) {
+  background: var(--primary-dark);
+  color: #ffffff;
 }
 
 .app-button:disabled {

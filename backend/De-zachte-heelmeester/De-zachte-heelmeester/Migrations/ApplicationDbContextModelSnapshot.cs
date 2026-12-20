@@ -22,6 +22,45 @@ namespace De_zachte_heelmeester.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("De_zachte_heelmeester.Models.AccessRequest", b =>
+                {
+                    b.Property<int>("AccessRequestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AccessRequestId"));
+
+                    b.Property<DateTime?>("AnsweredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PatientBSN")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RequestedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("AccessRequestId");
+
+                    b.HasIndex("RequestedByUserId");
+
+                    b.HasIndex("PatientBSN", "RequestedByUserId")
+                        .IsUnique()
+                        .HasFilter("[Status] = 'Pending'");
+
+                    b.ToTable("AccessRequests");
+                });
+
             modelBuilder.Entity("De_zachte_heelmeester.Models.Appointment", b =>
                 {
                     b.Property<int>("AppointmentId")
@@ -1023,7 +1062,7 @@ namespace De_zachte_heelmeester.Migrations
 
                     b.ToTable("Patients", t =>
                         {
-                            t.HasCheckConstraint("CK_Patients_BSN", "[BSN] <> '000000000'\nAND CASE\n    WHEN LEN([BSN]) = 9 AND [BSN] NOT LIKE '%[^0-9]%' THEN\n        ( CAST(SUBSTRING([BSN], 1, 1) AS INT) * 9\n        + CAST(SUBSTRING([BSN], 2, 1) AS INT) * 8\n        + CAST(SUBSTRING([BSN], 3, 1) AS INT) * 7\n        + CAST(SUBSTRING([BSN], 4, 1) AS INT) * 6\n        + CAST(SUBSTRING([BSN], 5, 1) AS INT) * 5\n        + CAST(SUBSTRING([BSN], 6, 1) AS INT) * 4\n        + CAST(SUBSTRING([BSN], 7, 1) AS INT) * 3\n        + CAST(SUBSTRING([BSN], 8, 1) AS INT) * 2\n        - CAST(SUBSTRING([BSN], 9, 1) AS INT) ) % 11\n    ELSE 1\nEND = 0");
+                            t.HasCheckConstraint("CK_Patients_BSN", "[BSN] <> '000000000'\r\nAND CASE\r\n    WHEN LEN([BSN]) = 9 AND [BSN] NOT LIKE '%[^0-9]%' THEN\r\n        ( CAST(SUBSTRING([BSN], 1, 1) AS INT) * 9\r\n        + CAST(SUBSTRING([BSN], 2, 1) AS INT) * 8\r\n        + CAST(SUBSTRING([BSN], 3, 1) AS INT) * 7\r\n        + CAST(SUBSTRING([BSN], 4, 1) AS INT) * 6\r\n        + CAST(SUBSTRING([BSN], 5, 1) AS INT) * 5\r\n        + CAST(SUBSTRING([BSN], 6, 1) AS INT) * 4\r\n        + CAST(SUBSTRING([BSN], 7, 1) AS INT) * 3\r\n        + CAST(SUBSTRING([BSN], 8, 1) AS INT) * 2\r\n        - CAST(SUBSTRING([BSN], 9, 1) AS INT) ) % 11\r\n    ELSE 1\r\nEND = 0");
 
                             t.HasCheckConstraint("CK_Patients_Email", "[Email] IS NULL OR [Email] LIKE '%_@_%._%'");
                         });
@@ -1379,6 +1418,25 @@ namespace De_zachte_heelmeester.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("De_zachte_heelmeester.Models.AccessRequest", b =>
+                {
+                    b.HasOne("De_zachte_heelmeester.Models.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientBSN")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("De_zachte_heelmeester.Models.User", "RequestedBy")
+                        .WithMany()
+                        .HasForeignKey("RequestedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("RequestedBy");
                 });
 
             modelBuilder.Entity("De_zachte_heelmeester.Models.Appointment", b =>

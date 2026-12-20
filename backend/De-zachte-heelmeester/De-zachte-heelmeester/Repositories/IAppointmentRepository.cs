@@ -8,5 +8,6 @@ public interface IAppointmentRepository
     Task<List<Appointment>> GetAgendasAsync(DateOnly date);
     Task<List<Appointment>> GetByPatientBsnAsync(string bsn);
     Task<Appointment?> GetByIdAsync(int appointmentId);
+    Task<bool> HasAppointmentAsync(string patientBsn, string specialistUserId);
     Task SaveChangesAsync();
 }
